@@ -269,6 +269,60 @@ describe("Página de cadastro de cargo base", () => {
     expect(passoAtual()).toBe("0");
   });
 
+  it("volta para o passo 2 quando o erro do envio é de um campo desse passo", async () => {
+    handleSubmitMock.mockImplementationOnce(
+      (_onValid: OnValid, onInvalid?: OnInvalid) => (event?: Event) => {
+        event?.preventDefault();
+        onInvalid?.({ data_fim_periodo: { message: "Campo obrigatório." } });
+      },
+    );
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+    await clicarProximo();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("botao-cadastrar-cargo"));
+    });
+
+    expect(passoAtual()).toBe("1");
+    expect(cardDoPasso("form-secundario")).not.toHaveClass("hidden");
+  });
+
+  it("continua no último passo quando o erro do envio não é de nenhum passo", async () => {
+    handleSubmitMock.mockImplementationOnce(
+      (_onValid: OnValid, onInvalid?: OnInvalid) => (event?: Event) => {
+        event?.preventDefault();
+        onInvalid?.({ campo_desconhecido: { message: "Erro." } });
+      },
+    );
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+    await clicarProximo();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("botao-cadastrar-cargo"));
+    });
+
+    expect(passoAtual()).toBe("2");
+  });
+
+  it("informa o passo atual ao stepper a cada navegação", async () => {
+    render(<CadastrarCargoBase />);
+
+    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ current: 0 }));
+
+    await clicarProximo();
+    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ current: 1 }));
+
+    await clicarProximo();
+    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ current: 2 }));
+
+    fireEvent.click(screen.getByTestId("btn-anterior"));
+    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ current: 1 }));
+  });
+
   it("renderiza modo edição quando existe id na querystring", async () => {
     searchParamId = "77";
     mockHook({ CargosBaseOpcoes: [{ codigoCargo: 9, nomeCargo: "Cargo Editável" }] });
@@ -316,6 +370,19 @@ describe("Página de cadastro de cargo base", () => {
 
     await clicarProximo();
     await clicarProximo();
+
+    expect(screen.getByTestId("botao-cadastrar-cargo")).toBeDisabled();
+  });
+
+  it("desabilita o botão de cadastrar enquanto a lista de cargos do EOL carrega", async () => {
+    const { rerender } = render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+    await clicarProximo();
+    expect(screen.getByTestId("botao-cadastrar-cargo")).not.toBeDisabled();
+
+    mockHook({ isLoadingCargosBase: true });
+    rerender(<CadastrarCargoBase />);
 
     expect(screen.getByTestId("botao-cadastrar-cargo")).toBeDisabled();
   });

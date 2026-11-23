@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import type { FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -80,18 +79,18 @@ export default function CriarEditarCargoBase() {
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (!isUltimoPasso) {
-      event.preventDefault();
-      void avancarPasso();
-      return;
-    }
-    return form.handleSubmit(onSubmitForm, irParaPassoComErro)(event);
-  };
-
   return (
     <FormProvider {...form}>
-      <form onSubmit={handleSubmit}>
+      <form
+        onSubmit={(e) => {
+          if (!isUltimoPasso) {
+            e.preventDefault();
+            void avancarPasso();
+            return;
+          }
+          void form.handleSubmit(onSubmitForm, irParaPassoComErro)(e);
+        }}
+      >
         <PageHeader
           showBackButton={false}
           title={

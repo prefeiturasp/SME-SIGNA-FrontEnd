@@ -42,4 +42,10 @@ describe("CabecalhoPassoCargoBase", () => {
 
     expect(screen.getByTestId("selo-cargo")).toHaveTextContent("Cargo: 99 - Diretor");
   });
+
+  it("mostra só o código quando o cargo não tem descrição", () => {
+    render(<Wrapper valores={{ codigo_cargo: "99", descricao_eol: "", descricao_completa: "" }} />);
+
+    expect(screen.getByTestId("selo-cargo").textContent).toBe("Cargo: 99");
+  });
 });
