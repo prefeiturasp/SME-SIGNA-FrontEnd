@@ -1,12 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  cargoBaseParaFormulario,
   useCriarCargosBase,
   useCriarEditarCargosBase,
   useEditarCargosBase,
 } from "./useCriarEditarCargosBase";
 import createFormSchemaCargosBase, { createFormSchemaCargosBaseData, editFormSchemaCargosBase } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
 import { criarCargosBaseAction, editarCargosBaseAction } from "@/actions/cargos-base";
+import type { CargosBaseResponse } from "@/types/gestao";
 
 const {
   useFormMock,
@@ -30,6 +32,7 @@ const {
   useBuscarCargosBaseMock: vi.fn(),
   useBuscarCargosBaseByIdMock: vi.fn(),
   useMutationMock: vi.fn((options: { mutationFn: (args: unknown) => Promise<unknown>; onSuccess?: () => void }) => ({
+    isPending: false,
     mutateAsync: vi.fn(async (args: unknown) => {
       const result = await options.mutationFn(args);
       options.onSuccess?.();
@@ -41,7 +44,7 @@ const {
   formTriggerMock: vi.fn(),
   invalidateQueriesMock: vi.fn(),
 }));
-const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -51,6 +54,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("react-hook-form", () => ({
   useForm: useFormMock,
+  useWatch: ({ name }: { name: string }) => formWatchMock(name),
 }));
 
 vi.mock("@hookform/resolvers/zod", () => ({
@@ -62,11 +66,13 @@ vi.mock("./useBuscarCargosBase", () => ({
   useBuscarCargosBaseById: useBuscarCargosBaseByIdMock,
 }));
 
+const notificationMock = {
+  success: successNotificationMock,
+  error: errorNotificationMock,
+};
+
 vi.mock("@/components/providers/NotificationProvider", () => ({
-  useAppNotification: () => ({
-    success: successNotificationMock,
-    error: errorNotificationMock,
-  }),
+  useAppNotification: () => notificationMock,
 }));
 
 vi.mock("@tanstack/react-query", () => ({
@@ -283,6 +289,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   it("faz reset do form quando cargoBase é carregado para edição", () => {
     const cargoBase = {
       id: 44,
+      codigo_cargo: "3360",
       grupamento: "DOCENTES",
       descricao_resumida: "Resumo edição",
       descricao_completa: "Completa edição",
@@ -344,7 +351,117 @@ describe("hooks/useCriarEditarCargosBase", () => {
     renderHook(() => useCriarEditarCargosBase(45));
     expect(formResetMock).toHaveBeenCalledWith({
       ...cargoBase,
+      codigo_cargo: "",
+      provimento: "",
       quantidade_maxima_de_dias_de_licenca: "0",
+    });
+  });
+
+  it("troca null por string vazia nos campos de texto ao carregar o cargo para edição", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: {
+        ...payloadBase,
+        id: 46,
+        codigo_cargo: 3360,
+        provimento: null,
+        descricao_eol: null,
+        descricao_resumida: null,
+        quantidade_maxima_de_dias_de_licenca: null,
+      },
+      isLoading: false,
+    });
+
+    renderHook(() => useCriarEditarCargosBase(46));
+
+    expect(formResetMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codigo_cargo: "3360",
+        provimento: "",
+        descricao_eol: "",
+        descricao_resumida: "",
+        quantidade_maxima_de_dias_de_licenca: "0",
+      })
+    );
+  });
+
+  it("inclui o cargo editado nas opções do combobox, pois ele é filtrado da lista do EOL", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: { ...payloadBase, id: 47, codigo_cargo: "3360", descricao_eol: "DIRETOR DE ESCOLA" },
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useCriarEditarCargosBase(47));
+
+    expect(result.current.CargosBaseOpcoes).toEqual([
+      { codigoCargo: 3360, nomeCargo: "DIRETOR DE ESCOLA" },
+      { codigoCargo: 10, nomeCargo: "Cargo 10" },
+    ]);
+  });
+
+  it("não duplica o cargo editado quando ele já está nas opções", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: { ...payloadBase, id: 48, codigo_cargo: "10", descricao_eol: "Cargo 10" },
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useCriarEditarCargosBase(48));
+
+    expect(result.current.CargosBaseOpcoes).toEqual([{ codigoCargo: 10, nomeCargo: "Cargo 10" }]);
+  });
+
+  it("usa a descrição completa como nome do cargo editado quando não há descrição do EOL", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: { ...payloadBase, id: 50, codigo_cargo: "3360", descricao_eol: null, descricao_completa: "Diretor de escola" },
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useCriarEditarCargosBase(50));
+
+    expect(result.current.CargosBaseOpcoes[0]).toEqual({ codigoCargo: 3360, nomeCargo: "Diretor de escola" });
+  });
+
+  it("usa o código como nome do cargo editado quando não há nenhuma descrição", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: { ...payloadBase, id: 51, codigo_cargo: "3360", descricao_eol: null, descricao_completa: null },
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useCriarEditarCargosBase(51));
+
+    expect(result.current.CargosBaseOpcoes[0]).toEqual({ codigoCargo: 3360, nomeCargo: "3360" });
+  });
+
+  it("não notifica erro de carregamento no cadastro", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+    });
+
+    renderHook(() => useCriarEditarCargosBase());
+
+    expect(errorNotificationMock).not.toHaveBeenCalled();
+  });
+
+  it("não altera as opções no cadastro", () => {
+    const { result } = renderHook(() => useCriarEditarCargosBase());
+
+    expect(result.current.CargosBaseOpcoes).toEqual([{ codigoCargo: 10, nomeCargo: "Cargo 10" }]);
+  });
+
+  it("notifica erro quando não consegue carregar o cargo para edição", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+    });
+
+    renderHook(() => useCriarEditarCargosBase(49));
+
+    expect(errorNotificationMock).toHaveBeenCalledWith({
+      title: "Erro!",
+      description: "Não conseguimos carregar o cargo base. Por favor, tente novamente.",
+      clearPrevious: true,
     });
   });
 
@@ -568,5 +685,73 @@ describe("hooks/useCriarEditarCargosBase", () => {
       clearPrevious: true,
     });
     expect(pushMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("cargoBaseParaFormulario", () => {
+  const respostaApi = (campos: Record<string, unknown>) =>
+    ({
+      ...payloadBase,
+      id: 60,
+      codigo_cargo: 3360,
+      quantidade_maxima_de_dias_de_licenca: 30,
+      ...campos,
+    }) as unknown as CargosBaseResponse;
+
+  it("troca null por string vazia em todos os campos de texto", () => {
+    const valores = cargoBaseParaFormulario(
+      respostaApi({
+        grupamento: null,
+        descricao_resumida: null,
+        descricao_completa: null,
+        descricao_eol: null,
+        provimento: null,
+        situacao_funcional: null,
+        status: null,
+      }),
+    );
+
+    expect(valores).toEqual(
+      expect.objectContaining({
+        grupamento: "",
+        descricao_resumida: "",
+        descricao_completa: "",
+        descricao_eol: "",
+        provimento: "",
+        situacao_funcional: "",
+        status: "",
+      }),
+    );
+  });
+
+  it("converte código do cargo e quantidade de dias para texto", () => {
+    const valores = cargoBaseParaFormulario(respostaApi({}));
+
+    expect(valores.codigo_cargo).toBe("3360");
+    expect(valores.quantidade_maxima_de_dias_de_licenca).toBe("30");
+  });
+
+  it("usa string vazia no código e zero na quantidade de dias quando vierem nulos", () => {
+    const valores = cargoBaseParaFormulario(
+      respostaApi({ codigo_cargo: null, quantidade_maxima_de_dias_de_licenca: null }),
+    );
+
+    expect(valores.codigo_cargo).toBe("");
+    expect(valores.quantidade_maxima_de_dias_de_licenca).toBe("0");
+  });
+
+  it("converte a data final do período sem mudar o dia e usa null quando não há data", () => {
+    expect(cargoBaseParaFormulario(respostaApi({ data_fim_periodo: "2026-01-31" })).data_fim_periodo).toEqual(
+      new Date("2026/01/31"),
+    );
+    expect(cargoBaseParaFormulario(respostaApi({ data_fim_periodo: null })).data_fim_periodo).toBeNull();
+  });
+
+  it("completa com os valores padrão os campos que a API não enviou", () => {
+    const { possui_periodo_fechado: _ignorado, ...semPeriodo } = respostaApi({});
+
+    const valores = cargoBaseParaFormulario(semPeriodo as CargosBaseResponse);
+
+    expect(valores.possui_periodo_fechado).toBe(false);
   });
 });

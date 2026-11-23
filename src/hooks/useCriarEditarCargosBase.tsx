@@ -1,14 +1,15 @@
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import createFormSchemaCargosBase, { createFormSchemaCargosBaseData, editFormSchemaCargosBase } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
 import { useBuscarCargosBase, useBuscarCargosBaseById } from "./useBuscarCargosBase";
 import { useRouter } from "next/navigation";
 import { useAppNotification } from "@/components/providers/NotificationProvider";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import dayjs from "dayjs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { criarCargosBaseAction, editarCargosBaseAction } from "@/actions/cargos-base";
-import { CargosBaseCriarEditar } from "@/types/gestao";
+import { CargosBaseCriarEditar, CargosBaseResponse } from "@/types/gestao";
+import { ICargoType } from "@/types/cargos";
 import { CHAVE_DESCRICAO_CARGO_BASE } from "./useBuscarDescricoesCargosBase";
 
 export const useCriarCargosBase = () => {
@@ -80,25 +81,67 @@ const defaultValuesCreateEdit: createFormSchemaCargosBaseData = {
   data_fim_periodo: null,
 };
 
+export const cargoBaseParaFormulario = (
+  cargoBase: CargosBaseResponse
+): createFormSchemaCargosBaseData => {
+  const data_fim_periodo = cargoBase.data_fim_periodo
+    ? new Date(cargoBase.data_fim_periodo.toString().replaceAll("-", "/"))
+    : null;
 
-
-
+  return {
+    ...defaultValuesCreateEdit,
+    ...cargoBase,
+    codigo_cargo: cargoBase.codigo_cargo?.toString() ?? "",
+    grupamento: cargoBase.grupamento ?? "",
+    descricao_resumida: cargoBase.descricao_resumida ?? "",
+    descricao_completa: cargoBase.descricao_completa ?? "",
+    descricao_eol: cargoBase.descricao_eol ?? "",
+    provimento: cargoBase.provimento ?? "",
+    situacao_funcional: cargoBase.situacao_funcional ?? "",
+    status: cargoBase.status ?? "",
+    data_fim_periodo,
+    quantidade_maxima_de_dias_de_licenca:
+      cargoBase.quantidade_maxima_de_dias_de_licenca?.toString() ?? "0",
+  };
+};
 
 export function useCriarEditarCargosBase(id: number | null = null, defaultValues: createFormSchemaCargosBaseData = defaultValuesCreateEdit) {
 
   const router = useRouter();
   const notification = useAppNotification();
-  const { data: CargosBaseOpcoes = [], isLoading: isLoadingCargosBase } = useBuscarCargosBase();
-  const { data: cargoBase, isLoading: isLoadingEditarCargosBase } = useBuscarCargosBaseById(id ?? 0);
+  const { data: cargosEolDisponiveis = [], isLoading: isLoadingCargosBase } = useBuscarCargosBase();
+  const {
+    data: cargoBase,
+    isLoading: isLoadingEditarCargosBase,
+    isError: isErrorCargoBase,
+  } = useBuscarCargosBaseById(id ?? 0);
 
+  const CargosBaseOpcoes = useMemo<ICargoType[]>(() => {
+    if (!id || !cargoBase?.codigo_cargo) {
+      return cargosEolDisponiveis;
+    }
+    const codigo = cargoBase.codigo_cargo.toString();
+    const jaListado = cargosEolDisponiveis.some(
+      (cargo) => cargo.codigoCargo.toString() === codigo
+    );
+    if (jaListado) {
+      return cargosEolDisponiveis;
+    }
+    return [
+      {
+        codigoCargo: Number(codigo),
+        nomeCargo: cargoBase.descricao_eol || cargoBase.descricao_completa || codigo,
+      },
+      ...cargosEolDisponiveis,
+    ];
+  }, [id, cargoBase, cargosEolDisponiveis]);
 
   const criarCargosBase = useCriarCargosBase();
   const editarCargosBase = useEditarCargosBase();
 
-  const isPending = false;
+  const isPending = criarCargosBase.isPending || editarCargosBase.isPending;
 
   const form = useForm<createFormSchemaCargosBaseData>({
-    // O cast unifica os tipos: na edição descricao_eol é opcional, mas sai do payload em onSubmitForm.
     resolver: zodResolver((id ? editFormSchemaCargosBase : createFormSchemaCargosBase) as typeof createFormSchemaCargosBase),
     defaultValues: { ...defaultValues },
     mode: "onChange",
@@ -106,31 +149,31 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
 
   useEffect(() => {
     if (cargoBase) {
-      const data_fim_periodo = cargoBase.data_fim_periodo ? new Date(cargoBase.data_fim_periodo.toString().replaceAll("-", '/')) : null;
-      form.reset(
-        {
-          ...cargoBase,
-          data_fim_periodo: data_fim_periodo,
-          quantidade_maxima_de_dias_de_licenca:
-            cargoBase.quantidade_maxima_de_dias_de_licenca?.toString() ?? "0"
-        });
+      form.reset(cargoBaseParaFormulario(cargoBase));
     }
-  }, [cargoBase]);
+  }, [cargoBase, form]);
 
+  useEffect(() => {
+    if (id && isErrorCargoBase) {
+      notification.error({
+        title: "Erro!",
+        description: "Não conseguimos carregar o cargo base. Por favor, tente novamente.",
+        clearPrevious: true,
+      });
+    }
+  }, [id, isErrorCargoBase, notification]);
 
   const onSubmitForm = async (values: createFormSchemaCargosBaseData) => {
     try {
-      const data_fim_periodo_formatada = values.data_fim_periodo ? dayjs(values.data_fim_periodo).format("YYYY-MM-DD"): null;
+      const data_fim_periodo_formatada = values.data_fim_periodo ? dayjs(values.data_fim_periodo).format("YYYY-MM-DD") : null;
       let successMessage = "O cargo base foi criado.";
-      if (id) {             
+      if (id) {
         const partialValues: Partial<createFormSchemaCargosBaseData> = {
           ...values,
         };
 
         delete partialValues["descricao_eol"];
         delete partialValues["codigo_cargo"];
-
-        
 
         await editarCargosBase.mutateAsync({
           id,
@@ -149,9 +192,7 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
       });
 
       router.push("/pages/gestao/cargos-base");
-
     } catch (error) {
-      console.log("error: ", error);
       let message = "Não conseguimos criar o cargo base. Por favor, tente novamente.";
 
       if (id) {
@@ -167,25 +208,22 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
         description: message,
         clearPrevious: true,
       });
-
     }
   };
 
-
-  const quantidadeMaximaDeDiasDeLicenca = form.watch("quantidade_maxima_de_dias_de_licenca");
-  const pesquisarLicencasNoSigpec = form.watch("pesquisar_licencas_no_sigpec");
+  const quantidadeMaximaDeDiasDeLicenca = useWatch({ control: form.control, name: "quantidade_maxima_de_dias_de_licenca" });
+  const pesquisarLicencasNoSigpec = useWatch({ control: form.control, name: "pesquisar_licencas_no_sigpec" });
 
   useEffect(() => {
     void form.trigger(["quantidade_maxima_de_dias_de_licenca", "pesquisar_licencas_no_sigpec"]);
   }, [quantidadeMaximaDeDiasDeLicenca, pesquisarLicencasNoSigpec, form]);
 
-
   return {
     isLoadingCargosBase,
-    CargosBaseOpcoes: CargosBaseOpcoes,
+    CargosBaseOpcoes,
     isPending,
     form,
     onSubmitForm,
     isLoadingEditarCargosBase
   };
-} 
+}
