@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -7,28 +9,90 @@ import FundoBranco from "@/components/dashboard/FundoBranco/QuadroBranco";
 import { FormProvider } from "react-hook-form";
 import FormCargosBasePrincipal from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBasePrincipal";
 import FormCargosBaseSecundario from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseSecundario";
+import FormCargosBaseModulo from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseModulo";
+import StepperCargoBase from "@/components/dashboard/Gestao/FormCargosBase/StepperCargoBase";
 import { useCriarEditarCargosBase } from "@/hooks/useCriarEditarCargosBase";
+import type { createFormSchemaCargosBaseData } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
 
+type CampoCargoBase = keyof createFormSchemaCargosBaseData;
 
+// Campos validados ao clicar em "Próximo" em cada passo.
+const CAMPOS_PASSO_INFORMACOES: CampoCargoBase[] = [
+  "codigo_cargo",
+  "descricao_completa",
+  "descricao_eol",
+  "grupamento",
+  "descricao_resumida",
+  "situacao_funcional",
+  "status",
+  "provimento",
+];
+
+const CAMPOS_PASSO_UTILIZACAO: CampoCargoBase[] = [
+  "quantidade_maxima_de_dias_de_licenca",
+  "data_fim_periodo",
+];
+
+const CAMPOS_POR_PASSO: CampoCargoBase[][] = [
+  CAMPOS_PASSO_INFORMACOES,
+  CAMPOS_PASSO_UTILIZACAO,
+  [],
+];
+
+const ULTIMO_PASSO = CAMPOS_POR_PASSO.length - 1;
 
 export default function CriarEditarCargoBase() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-
+  const [passoAtual, setPassoAtual] = useState(0);
 
   const {
     form,
-    onSubmitForm,    
+    onSubmitForm,
     CargosBaseOpcoes,
     isLoadingEditarCargosBase,
     isLoadingCargosBase,
   } = useCriarEditarCargosBase( id ? Number(id) : null);
 
-  const router = useRouter(); 
+  const router = useRouter();
+  const isLoading = isLoadingEditarCargosBase || isLoadingCargosBase;
+  const isUltimoPasso = passoAtual === ULTIMO_PASSO;
+
+  const avancarPasso = async () => {
+    const campos = CAMPOS_POR_PASSO[passoAtual];
+    const valido = campos.length === 0 ? true : await form.trigger(campos);
+    if (valido) {
+      setPassoAtual((passo) => Math.min(passo + 1, ULTIMO_PASSO));
+    }
+  };
+
+  const voltarPasso = () => {
+    setPassoAtual((passo) => Math.max(passo - 1, 0));
+  };
+
+  // Se o envio falhar por um campo de outro passo (ex.: dados carregados na edição), volta para ele.
+  const irParaPassoComErro = (erros: Partial<Record<string, unknown>>) => {
+    const passoComErro = CAMPOS_POR_PASSO.findIndex((campos) =>
+      campos.some((campo) => campo in erros)
+    );
+    if (passoComErro >= 0) {
+      setPassoAtual(passoComErro);
+    }
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    // Enter dentro de um campo não deve enviar o cadastro antes do último passo.
+    if (!isUltimoPasso) {
+      event.preventDefault();
+      void avancarPasso();
+      return;
+    }
+    return form.handleSubmit(onSubmitForm, irParaPassoComErro)(event);
+  };
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(onSubmitForm)}>
+      <form onSubmit={handleSubmit}>
         <PageHeader
           showBackButton={false}
           title={
@@ -54,25 +118,61 @@ export default function CriarEditarCargoBase() {
               </Button>
               <Button
                 size="lg"
-                className="w-full flex items-center justify-center gap-2"
+                type="button"
                 variant="destructive"
-                data-testid="botao-cadastrar-cargo"
-                type="submit"               
-                disabled={isLoadingEditarCargosBase || isLoadingCargosBase}
+                className="font-bold"
+                onClick={voltarPasso}
+                disabled={passoAtual === 0}
+                data-testid="btn-anterior"
               >
-                {id ? "Salvar" : "Cadastrar cargo"}
+                Anterior
               </Button>
+              {isUltimoPasso ? (
+                <Button
+                  key="btn-submit"
+                  size="lg"
+                  className="font-bold"
+                  variant="destructive"
+                  data-testid="botao-cadastrar-cargo"
+                  type="submit"
+                  disabled={isLoading}
+                >
+                  {id ? "Salvar" : "Cadastrar cargo"}
+                </Button>
+              ) : (
+                <Button
+                  key="btn-proximo"
+                  size="lg"
+                  className="font-bold"
+                  variant="destructive"
+                  data-testid="btn-proximo"
+                  type="button"
+                  onClick={() => void avancarPasso()}
+                  disabled={isLoading}
+                >
+                  Próximo
+                </Button>
+              )}
             </div>
           }
         />
 
-        <div className="w-full flex flex-col lg:flex-row gap-4 mb-4 mt-8" >
-          <FundoBranco className="w-full lg:w-[50%]">
-            <FormCargosBasePrincipal CargosBaseOpcoes={CargosBaseOpcoes} isEditing={id !== null} isLoading={isLoadingEditarCargosBase || isLoadingCargosBase}/>
+        <div className="w-full flex flex-col gap-4 mb-4 mt-8">
+          <FundoBranco className="w-full">
+            <StepperCargoBase current={passoAtual} className="w-full lg:w-1/2" />
           </FundoBranco>
 
-          <FundoBranco className="w-full lg:w-[50%]">
+          {/* Os passos ficam montados (apenas ocultos) para preservar o que já foi preenchido. */}
+          <FundoBranco className={passoAtual === 0 ? "w-full" : "hidden"}>
+            <FormCargosBasePrincipal CargosBaseOpcoes={CargosBaseOpcoes} isEditing={id !== null} isLoading={isLoading}/>
+          </FundoBranco>
+
+          <FundoBranco className={passoAtual === 1 ? "w-full" : "hidden"}>
             <FormCargosBaseSecundario/>
+          </FundoBranco>
+
+          <FundoBranco className={passoAtual === 2 ? "w-full" : "hidden"}>
+            <FormCargosBaseModulo/>
           </FundoBranco>
         </div>
 

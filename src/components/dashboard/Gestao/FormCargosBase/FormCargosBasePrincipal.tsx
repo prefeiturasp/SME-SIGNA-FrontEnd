@@ -1,18 +1,15 @@
-
 import { InputField, SelectField } from '@/components/ui/FieldsForm';
 import React from 'react';
 import { useFormContext } from 'react-hook-form';
-import SimpleTableHeader from '../../SimpleTableHeader/SimpleTableHeader';
+import { InfoCircleOutlined } from "@ant-design/icons";
+import { Tooltip } from 'antd';
 import { FormControl, FormField, FormLabel, FormItem, FormMessage } from '@/components/ui/form';
 import { Combobox } from '@/components/ui/Combobox';
 import { Textarea } from '@/components/ui/textarea';
 import { StatusOpcoes, CargosBaseGrupamento, SituacaoFuncionalOpcoes } from '../FiltroDeCargosBase/FiltroDeCargosBase';
 import { ICargoType } from '@/types/cargos';
+import CabecalhoPassoCargoBase from './CabecalhoPassoCargoBase';
 
-  
-
-
- 
 interface Props {
   readonly CargosBaseOpcoes: ICargoType[];
   readonly isEditing: boolean;
@@ -24,25 +21,23 @@ const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes=[], isEditi
 
   return (
     <>
-      <SimpleTableHeader
+      <CabecalhoPassoCargoBase
         title="Informações do cargo"
         subtitle="Dados de identificação e classificação funcional."
       />
-      <div className="flex flex-col gap-4">
-
-
-        <FormField
-
-          control={control}
-          name="codigo_cargo"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="required text-[#313131] font-bold">
-              Código do cargo no EOL
-              </FormLabel>
-              <FormControl>
-                   <Combobox
-                   disabled={isEditing || isLoading}                   
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+        <div className="md:col-span-2">
+          <FormField
+            control={control}
+            name="codigo_cargo"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="required text-[#313131] font-bold">
+                  Código do cargo no EOL
+                </FormLabel>
+                <FormControl>
+                  <Combobox
+                    disabled={isEditing || isLoading}
                     options={CargosBaseOpcoes.map(
                       (cargo: ICargoType) => ({
                         label: cargo.nomeCargo,
@@ -59,11 +54,12 @@ const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes=[], isEditi
                     placeholder="Selecione"
                     data-testid="select-codigo-cargo-eol"
                   />
-              </FormControl>
-              <FormMessage showBlankSpace={false} />
-            </FormItem>
-          )}
-        />
+                </FormControl>
+                <FormMessage showBlankSpace={false} />
+              </FormItem>
+            )}
+          />
+        </div>
 
         <InputField
           register={register}
@@ -105,22 +101,29 @@ const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes=[], isEditi
           register={register}
           control={control}
           name="descricao_resumida"
-          label="Descrição Resumida"
-          placeholder="Digite ..."
+          label={
+            <>
+              Descrição resumida
+              <Tooltip title="Aparece em listagens e resumos." placement="top">
+                <InfoCircleOutlined
+                  className="ml-2"
+                  style={{ color: "#B22B2A" }}
+                  data-testid="tooltip-descricao-resumida"
+                />
+              </Tooltip>
+            </>
+          }
+          placeholder="Exemplo: Diretor"
           data-testid="input-descricao_resumida"
           type="text"
           showBlankSpace={false}
         />
 
-
-
-
-
         <SelectField
           register={register}
           control={control}
           name="situacao_funcional"
-          label="Situação Funcional"
+          label="Situação funcional"
           placeholder="Selecione"
           data-testid="input-situacao_funcional"
           options={SituacaoFuncionalOpcoes.map((item) => ({
@@ -144,27 +147,29 @@ const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes=[], isEditi
           showBlankSpace={false}
         />
 
-        <FormField
-          control={control}
-          name="provimento"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-[#313131] font-bold">
-                Provimento
-              </FormLabel>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  rows={4}
-                  value={field.value ?? ""}
-                  placeholder="Ex.: portando diploma de Pedagogia e experiência de 3 anos no Magistério"
-                  data-testid="input-provimento"
-                />
-              </FormControl>
-              <FormMessage showBlankSpace={false} />
-            </FormItem>
-          )}
-        />
+        <div className="md:col-span-2">
+          <FormField
+            control={control}
+            name="provimento"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-[#313131] font-bold">
+                  Provimento
+                </FormLabel>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    rows={4}
+                    value={field.value ?? ""}
+                    placeholder="Digite o provimento do cargo..."
+                    data-testid="input-provimento"
+                  />
+                </FormControl>
+                <FormMessage showBlankSpace={false} />
+              </FormItem>
+            )}
+          />
+        </div>
       </div>
     </>
   );

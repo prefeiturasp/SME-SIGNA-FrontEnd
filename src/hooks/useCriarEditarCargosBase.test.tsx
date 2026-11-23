@@ -283,6 +283,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   it("faz reset do form quando cargoBase é carregado para edição", () => {
     const cargoBase = {
       id: 44,
+      codigo_cargo: "3360",
       grupamento: "DOCENTES",
       descricao_resumida: "Resumo edição",
       descricao_completa: "Completa edição",
@@ -344,7 +345,83 @@ describe("hooks/useCriarEditarCargosBase", () => {
     renderHook(() => useCriarEditarCargosBase(45));
     expect(formResetMock).toHaveBeenCalledWith({
       ...cargoBase,
+      codigo_cargo: "",
+      provimento: "",
       quantidade_maxima_de_dias_de_licenca: "0",
+    });
+  });
+
+  it("troca null por string vazia nos campos de texto ao carregar o cargo para edição", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: {
+        ...payloadBase,
+        id: 46,
+        codigo_cargo: 3360,
+        provimento: null,
+        descricao_eol: null,
+        descricao_resumida: null,
+        quantidade_maxima_de_dias_de_licenca: null,
+      },
+      isLoading: false,
+    });
+
+    renderHook(() => useCriarEditarCargosBase(46));
+
+    expect(formResetMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codigo_cargo: "3360",
+        provimento: "",
+        descricao_eol: "",
+        descricao_resumida: "",
+        quantidade_maxima_de_dias_de_licenca: "0",
+      })
+    );
+  });
+
+  it("inclui o cargo editado nas opções do combobox, pois ele é filtrado da lista do EOL", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: { ...payloadBase, id: 47, codigo_cargo: "3360", descricao_eol: "DIRETOR DE ESCOLA" },
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useCriarEditarCargosBase(47));
+
+    expect(result.current.CargosBaseOpcoes).toEqual([
+      { codigoCargo: 3360, nomeCargo: "DIRETOR DE ESCOLA" },
+      { codigoCargo: 10, nomeCargo: "Cargo 10" },
+    ]);
+  });
+
+  it("não duplica o cargo editado quando ele já está nas opções", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: { ...payloadBase, id: 48, codigo_cargo: "10", descricao_eol: "Cargo 10" },
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useCriarEditarCargosBase(48));
+
+    expect(result.current.CargosBaseOpcoes).toEqual([{ codigoCargo: 10, nomeCargo: "Cargo 10" }]);
+  });
+
+  it("não altera as opções no cadastro", () => {
+    const { result } = renderHook(() => useCriarEditarCargosBase());
+
+    expect(result.current.CargosBaseOpcoes).toEqual([{ codigoCargo: 10, nomeCargo: "Cargo 10" }]);
+  });
+
+  it("notifica erro quando não consegue carregar o cargo para edição", () => {
+    useBuscarCargosBaseByIdMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+    });
+
+    renderHook(() => useCriarEditarCargosBase(49));
+
+    expect(errorNotificationMock).toHaveBeenCalledWith({
+      title: "Erro!",
+      description: "Não conseguimos carregar o cargo base. Por favor, tente novamente.",
+      clearPrevious: true,
     });
   });
 

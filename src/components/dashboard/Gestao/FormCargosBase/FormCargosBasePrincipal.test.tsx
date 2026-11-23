@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import FormCargosBasePrincipal from "./FormCargosBasePrincipal";
 
-const simpleTableHeaderSpy = vi.fn();
+const cabecalhoSpy = vi.fn();
 const inputFieldSpy = vi.fn();
 const selectFieldSpy = vi.fn();
 const comboboxSpy = vi.fn();
@@ -20,9 +20,9 @@ vi.mock("react-hook-form", () => ({
   }),
 }));
 
-vi.mock("../../SimpleTableHeader/SimpleTableHeader", () => ({
+vi.mock("./CabecalhoPassoCargoBase", () => ({
   default: (props: { title: string; subtitle: string }) => {
-    simpleTableHeaderSpy(props);
+    cabecalhoSpy(props);
     return (
       <div>
         <span>{props.title}</span>
@@ -130,7 +130,7 @@ describe("FormCargosBasePrincipal", () => {
       />,
     );
 
-    expect(simpleTableHeaderSpy).toHaveBeenCalledWith({
+    expect(cabecalhoSpy).toHaveBeenCalledWith({
       title: "Informações do cargo",
       subtitle: "Dados de identificação e classificação funcional.",
     });

@@ -213,6 +213,7 @@ describe("useCriarEditarCargosBase", () => {
 
     expect(formResetMock).toHaveBeenCalledWith({
       ...cargoBase,
+      provimento: "",
       data_fim_periodo: new Date("2026/01/31"),
       quantidade_maxima_de_dias_de_licenca: "20",
     });

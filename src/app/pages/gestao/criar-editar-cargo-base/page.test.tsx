@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CadastrarCargoBase from "./page";
 
@@ -7,11 +7,18 @@ const pushMock = vi.fn();
 const pageHeaderSpy = vi.fn();
 const principalSpy = vi.fn();
 const secundarioSpy = vi.fn();
+const moduloSpy = vi.fn();
+const stepperSpy = vi.fn();
 let searchParamId: string | null = null;
-const handleSubmitMock = vi.fn((callback: (payload: unknown) => void) => (event?: Event) => {
-  callback({ enviado: true });
+
+type OnValid = (payload: unknown) => void;
+type OnInvalid = (errors: Record<string, unknown>) => void;
+
+const handleSubmitMock = vi.fn((onValid: OnValid, _onInvalid?: OnInvalid) => (event?: Event) => {
   event?.preventDefault();
+  onValid({ enviado: true });
 });
+const triggerMock = vi.fn(async () => true);
 const onSubmitFormMock = vi.fn();
 const useCriarEditarCargosBaseMock = vi.fn();
 
@@ -49,9 +56,18 @@ vi.mock("@/components/ui/button", () => ({
 }));
 
 vi.mock("@/components/dashboard/FundoBranco/QuadroBranco", () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <section data-testid="quadro-branco">{children}</section>
+  default: ({ children, className }: { children: React.ReactNode; className?: string }) => (
+    <section data-testid="quadro-branco" className={className}>
+      {children}
+    </section>
   ),
+}));
+
+vi.mock("@/components/dashboard/Gestao/FormCargosBase/StepperCargoBase", () => ({
+  default: (props: { current: number }) => {
+    stepperSpy(props);
+    return <div data-testid="stepper" data-current={props.current} />;
+  },
 }));
 
 vi.mock("@/components/dashboard/Gestao/FormCargosBase/FormCargosBasePrincipal", () => ({
@@ -68,30 +84,54 @@ vi.mock("@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseSecundario",
   },
 }));
 
+
+
+const mockHook = (overrides: Record<string, unknown> = {}) => {
+  useCriarEditarCargosBaseMock.mockReturnValue({
+    form: {
+      handleSubmit: handleSubmitMock,
+      trigger: triggerMock,
+    },
+    onSubmitForm: onSubmitFormMock,
+    CargosBaseOpcoes: [{ codigoCargo: 1, nomeCargo: "Cargo A" }],
+    isLoadingEditarCargosBase: false,
+    isLoadingCargosBase: false,
+    ...overrides,
+  });
+};
+
+const passoAtual = () => screen.getByTestId("stepper").getAttribute("data-current");
+const cardDoPasso = (testId: string) => screen.getByTestId(testId).closest("section");
+
+const clicarProximo = async () => {
+  await act(async () => {
+    fireEvent.click(screen.getByTestId("btn-proximo"));
+  });
+};
+
 describe("Página de cadastro de cargo base", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     searchParamId = null;
-    useCriarEditarCargosBaseMock.mockReturnValue({
-      form: {
-        handleSubmit: handleSubmitMock,
-      },
-      onSubmitForm: onSubmitFormMock,
-      CargosBaseOpcoes: [{ codigoCargo: 1, nomeCargo: "Cargo A" }],
-      isLoadingEditarCargosBase: false,
-      isLoadingCargosBase: false,
-    });
+    triggerMock.mockResolvedValue(true);
+    mockHook();
   });
 
-  it("renderiza header, formulário e repassa opções ao formulário principal", () => {
+  it("renderiza header, stepper no passo 1 e os três passos (só o primeiro visível)", () => {
     render(<CadastrarCargoBase />);
 
     expect(screen.getByTestId("page-title")).toHaveTextContent("Cadastrar cargo base");
     expect(screen.getByTestId("btn-voltar")).toHaveTextContent("Cancelar");
-    expect(screen.getByTestId("botao-cadastrar-cargo")).toHaveTextContent("Cadastrar cargo");
-    expect(screen.getByTestId("form-principal")).toBeInTheDocument();
-    expect(screen.getByTestId("form-secundario")).toBeInTheDocument();
-    expect(screen.getAllByTestId("quadro-branco")).toHaveLength(2);
+    expect(screen.getByTestId("btn-anterior")).toHaveTextContent("Anterior");
+    expect(screen.getByTestId("btn-anterior")).toBeDisabled();
+    expect(screen.getByTestId("btn-proximo")).toHaveTextContent("Próximo");
+    expect(screen.queryByTestId("botao-cadastrar-cargo")).not.toBeInTheDocument();
+
+    expect(passoAtual()).toBe("0");
+    expect(screen.getAllByTestId("quadro-branco")).toHaveLength(4);
+    expect(cardDoPasso("form-principal")).not.toHaveClass("hidden");
+    expect(cardDoPasso("form-secundario")).toHaveClass("hidden");
+    expect(cardDoPasso("form-modulo")).toHaveClass("hidden");
 
     expect(pageHeaderSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -109,39 +149,129 @@ describe("Página de cadastro de cargo base", () => {
       isEditing: false,
       isLoading: false,
     });
-    expect(secundarioSpy).toHaveBeenCalledTimes(1);
+    expect(secundarioSpy).toHaveBeenCalled();
+    expect(moduloSpy).toHaveBeenCalled();
   });
 
-  it("navega no cancelar e submete formulário no cadastrar", () => {
+  it("navega para a listagem ao clicar em cancelar", () => {
     render(<CadastrarCargoBase />);
 
     fireEvent.click(screen.getByTestId("btn-voltar"));
     expect(pushMock).toHaveBeenCalledWith("/pages/gestao/cargos-base");
+  });
+
+  it("valida os campos do passo 1 ao clicar em próximo e avança quando válido", async () => {
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+
+    expect(triggerMock).toHaveBeenCalledWith([
+      "codigo_cargo",
+      "descricao_completa",
+      "descricao_eol",
+      "grupamento",
+      "descricao_resumida",
+      "situacao_funcional",
+      "status",
+      "provimento",
+    ]);
+    expect(passoAtual()).toBe("1");
+    expect(cardDoPasso("form-principal")).toHaveClass("hidden");
+    expect(cardDoPasso("form-secundario")).not.toHaveClass("hidden");
+    expect(screen.getByTestId("btn-anterior")).not.toBeDisabled();
+  });
+
+  it("não avança quando a validação do passo falha", async () => {
+    triggerMock.mockResolvedValue(false);
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+
+    expect(passoAtual()).toBe("0");
+    expect(cardDoPasso("form-principal")).not.toHaveClass("hidden");
+  });
+
+  it("valida os campos do passo 2 e chega ao passo 3 com o botão de cadastrar", async () => {
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+    await clicarProximo();
+
+    expect(triggerMock).toHaveBeenLastCalledWith([
+      "quantidade_maxima_de_dias_de_licenca",
+      "data_fim_periodo",
+    ]);
+    expect(passoAtual()).toBe("2");
+    expect(cardDoPasso("form-modulo")).not.toHaveClass("hidden");
+    expect(screen.queryByTestId("btn-proximo")).not.toBeInTheDocument();
+    expect(screen.getByTestId("botao-cadastrar-cargo")).toHaveTextContent("Cadastrar cargo");
+    expect(screen.getByTestId("botao-cadastrar-cargo")).toHaveAttribute("type", "submit");
+  });
+
+  it("volta um passo ao clicar em anterior", async () => {
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+    expect(passoAtual()).toBe("1");
+
+    fireEvent.click(screen.getByTestId("btn-anterior"));
+    expect(passoAtual()).toBe("0");
+    expect(screen.getByTestId("btn-anterior")).toBeDisabled();
+  });
+
+  it("submete o formulário no último passo", async () => {
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+    await clicarProximo();
 
     fireEvent.click(screen.getByTestId("botao-cadastrar-cargo"));
-    expect(handleSubmitMock).toHaveBeenCalledWith(onSubmitFormMock);
+
+    expect(handleSubmitMock).toHaveBeenCalledWith(onSubmitFormMock, expect.any(Function));
     expect(onSubmitFormMock).toHaveBeenCalledWith({ enviado: true });
   });
 
-  it("renderiza modo edição quando existe id na querystring", () => {
-    searchParamId = "77";
-    useCriarEditarCargosBaseMock.mockReturnValue({
-      form: {
-        handleSubmit: handleSubmitMock,
-      },
-      onSubmitForm: onSubmitFormMock,
-      CargosBaseOpcoes: [{ codigoCargo: 9, nomeCargo: "Cargo Editável" }],
-      isLoadingEditarCargosBase: true,
-      isLoadingCargosBase: false,
+  it("enter antes do último passo não envia e apenas avança", async () => {
+    const { container } = render(<CadastrarCargoBase />);
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form") as HTMLFormElement);
     });
+
+    expect(handleSubmitMock).not.toHaveBeenCalled();
+    expect(onSubmitFormMock).not.toHaveBeenCalled();
+    expect(passoAtual()).toBe("1");
+  });
+
+  it("volta para o passo com erro quando o envio é inválido", async () => {
+    handleSubmitMock.mockImplementationOnce(
+      (_onValid: OnValid, onInvalid?: OnInvalid) => (event?: Event) => {
+        event?.preventDefault();
+        onInvalid?.({ grupamento: { message: "Campo obrigatório." } });
+      },
+    );
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+    await clicarProximo();
+    expect(passoAtual()).toBe("2");
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("botao-cadastrar-cargo"));
+    });
+
+    expect(onSubmitFormMock).not.toHaveBeenCalled();
+    expect(passoAtual()).toBe("0");
+  });
+
+  it("renderiza modo edição quando existe id na querystring", async () => {
+    searchParamId = "77";
+    mockHook({ CargosBaseOpcoes: [{ codigoCargo: 9, nomeCargo: "Cargo Editável" }] });
 
     render(<CadastrarCargoBase />);
 
     expect(useCriarEditarCargosBaseMock).toHaveBeenCalledWith(77);
     expect(screen.getByTestId("page-title")).toHaveTextContent("Editar cargo base");
-    expect(screen.getByTestId("botao-cadastrar-cargo")).toHaveTextContent("Salvar");
-    expect(screen.getByTestId("botao-cadastrar-cargo")).toBeDisabled();
-
     expect(pageHeaderSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         breadcrumbs: [
@@ -152,11 +282,25 @@ describe("Página de cadastro de cargo base", () => {
         ],
       }),
     );
-
     expect(principalSpy).toHaveBeenCalledWith({
       CargosBaseOpcoes: [{ codigoCargo: 9, nomeCargo: "Cargo Editável" }],
       isEditing: true,
-      isLoading: true,
+      isLoading: false,
     });
+
+    await clicarProximo();
+    await clicarProximo();
+
+    expect(screen.getByTestId("botao-cadastrar-cargo")).toHaveTextContent("Salvar");
+  });
+
+  it("desabilita próximo enquanto carrega os dados", () => {
+    searchParamId = "77";
+    mockHook({ isLoadingEditarCargosBase: true });
+
+    render(<CadastrarCargoBase />);
+
+    expect(screen.getByTestId("btn-proximo")).toBeDisabled();
+    expect(principalSpy).toHaveBeenCalledWith(expect.objectContaining({ isLoading: true }));
   });
 });
