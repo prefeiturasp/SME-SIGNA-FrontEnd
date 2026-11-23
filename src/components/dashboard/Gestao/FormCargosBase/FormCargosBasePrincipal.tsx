@@ -11,12 +11,12 @@ import { ICargoType } from '@/types/cargos';
 import CabecalhoPassoCargoBase from './CabecalhoPassoCargoBase';
 
 interface Props {
-  readonly CargosBaseOpcoes: ICargoType[];
-  readonly isEditing: boolean;
-  readonly isLoading: boolean;
+  readonly CargosBaseOpcoes?: ICargoType[];
+  readonly isEditing?: boolean;
+  readonly isLoading?: boolean;
 }
 
-const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes=[], isEditing=false, isLoading=false }) => {
+const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes = [], isEditing = false, isLoading = false }) => {
   const { register, control, setValue } = useFormContext();
 
   return (
@@ -89,7 +89,7 @@ const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes=[], isEditi
           name="grupamento"
           label="Grupamento"
           placeholder="Selecione"
-          data-testid="input-grupamento"
+          dataTestId="input-grupamento"
           options={CargosBaseGrupamento.map((item) => ({
             value: item.codigo,
             label: item.nome,
@@ -114,7 +114,7 @@ const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes=[], isEditi
             </>
           }
           placeholder="Exemplo: Diretor"
-          data-testid="input-descricao_resumida"
+          dataTestId="input-descricao_resumida"
           type="text"
           showBlankSpace={false}
         />
@@ -125,7 +125,7 @@ const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes=[], isEditi
           name="situacao_funcional"
           label="Situação funcional"
           placeholder="Selecione"
-          data-testid="input-situacao_funcional"
+          dataTestId="input-situacao_funcional"
           options={SituacaoFuncionalOpcoes.map((item) => ({
             value: item.codigo,
             label: item.nome,
@@ -139,7 +139,7 @@ const FormCargosBasePrincipal: React.FC<Props> = ({ CargosBaseOpcoes=[], isEditi
           name="status"
           label="Status"
           placeholder="Selecione"
-          data-testid="input-status"
+          dataTestId="input-status"
           options={StatusOpcoes.map((item) => ({
             value: item.codigo,
             label: item.nome,

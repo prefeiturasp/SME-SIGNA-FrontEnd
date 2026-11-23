@@ -7,6 +7,7 @@ import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import { Button } from "@/components/ui/button";
 import FundoBranco from "@/components/dashboard/FundoBranco/QuadroBranco";
 import { FormProvider } from "react-hook-form";
+import type { FieldErrors } from "react-hook-form";
 import FormCargosBasePrincipal from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBasePrincipal";
 import FormCargosBaseSecundario from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseSecundario";
 import FormCargosBaseModulo from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseModulo";
@@ -16,7 +17,6 @@ import type { createFormSchemaCargosBaseData } from "@/components/dashboard/Gest
 
 type CampoCargoBase = keyof createFormSchemaCargosBaseData;
 
-// Campos validados ao clicar em "Próximo" em cada passo.
 const CAMPOS_PASSO_INFORMACOES: CampoCargoBase[] = [
   "codigo_cargo",
   "descricao_completa",
@@ -52,7 +52,8 @@ export default function CriarEditarCargoBase() {
     CargosBaseOpcoes,
     isLoadingEditarCargosBase,
     isLoadingCargosBase,
-  } = useCriarEditarCargosBase( id ? Number(id) : null);
+    isPending,
+  } = useCriarEditarCargosBase(id ? Number(id) : null);
 
   const router = useRouter();
   const isLoading = isLoadingEditarCargosBase || isLoadingCargosBase;
@@ -70,8 +71,7 @@ export default function CriarEditarCargoBase() {
     setPassoAtual((passo) => Math.max(passo - 1, 0));
   };
 
-  // Se o envio falhar por um campo de outro passo (ex.: dados carregados na edição), volta para ele.
-  const irParaPassoComErro = (erros: Partial<Record<string, unknown>>) => {
+  const irParaPassoComErro = (erros: FieldErrors<createFormSchemaCargosBaseData>) => {
     const passoComErro = CAMPOS_POR_PASSO.findIndex((campos) =>
       campos.some((campo) => campo in erros)
     );
@@ -81,7 +81,6 @@ export default function CriarEditarCargoBase() {
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    // Enter dentro de um campo não deve enviar o cadastro antes do último passo.
     if (!isUltimoPasso) {
       event.preventDefault();
       void avancarPasso();
@@ -135,7 +134,7 @@ export default function CriarEditarCargoBase() {
                   variant="destructive"
                   data-testid="botao-cadastrar-cargo"
                   type="submit"
-                  disabled={isLoading}
+                  disabled={isLoading || isPending}
                 >
                   {id ? "Salvar" : "Cadastrar cargo"}
                 </Button>
@@ -162,7 +161,6 @@ export default function CriarEditarCargoBase() {
             <StepperCargoBase current={passoAtual} className="w-full lg:w-1/2" />
           </FundoBranco>
 
-          {/* Os passos ficam montados (apenas ocultos) para preservar o que já foi preenchido. */}
           <FundoBranco className={passoAtual === 0 ? "w-full" : "hidden"}>
             <FormCargosBasePrincipal CargosBaseOpcoes={CargosBaseOpcoes} isEditing={id !== null} isLoading={isLoading}/>
           </FundoBranco>
@@ -175,7 +173,6 @@ export default function CriarEditarCargoBase() {
             <FormCargosBaseModulo/>
           </FundoBranco>
         </div>
-
       </form>
     </FormProvider>
   );

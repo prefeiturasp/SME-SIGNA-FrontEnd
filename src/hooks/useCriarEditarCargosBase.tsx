@@ -1,4 +1,4 @@
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import createFormSchemaCargosBase, { createFormSchemaCargosBaseData, editFormSchemaCargosBase } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
 import { useBuscarCargosBase, useBuscarCargosBaseById } from "./useBuscarCargosBase";
@@ -81,11 +81,6 @@ const defaultValuesCreateEdit: createFormSchemaCargosBaseData = {
   data_fim_periodo: null,
 };
 
-
-
-
-
-// A API pode devolver null em campos de texto opcionais; o formulário (zod) espera string.
 export const cargoBaseParaFormulario = (
   cargoBase: CargosBaseResponse
 ): createFormSchemaCargosBaseData => {
@@ -121,8 +116,6 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
     isError: isErrorCargoBase,
   } = useBuscarCargosBaseById(id ?? 0);
 
-  // Na edição o cargo já está cadastrado, então ele é filtrado da lista do EOL.
-  // Ele volta como opção para o combobox exibir o código/nome do cargo editado.
   const CargosBaseOpcoes = useMemo<ICargoType[]>(() => {
     if (!id || !cargoBase?.codigo_cargo) {
       return cargosEolDisponiveis;
@@ -143,14 +136,12 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
     ];
   }, [id, cargoBase, cargosEolDisponiveis]);
 
-
   const criarCargosBase = useCriarCargosBase();
   const editarCargosBase = useEditarCargosBase();
 
-  const isPending = false;
+  const isPending = criarCargosBase.isPending || editarCargosBase.isPending;
 
   const form = useForm<createFormSchemaCargosBaseData>({
-    // O cast unifica os tipos: na edição descricao_eol é opcional, mas sai do payload em onSubmitForm.
     resolver: zodResolver((id ? editFormSchemaCargosBase : createFormSchemaCargosBase) as typeof createFormSchemaCargosBase),
     defaultValues: { ...defaultValues },
     mode: "onChange",
@@ -160,7 +151,7 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
     if (cargoBase) {
       form.reset(cargoBaseParaFormulario(cargoBase));
     }
-  }, [cargoBase]);
+  }, [cargoBase, form]);
 
   useEffect(() => {
     if (id && isErrorCargoBase) {
@@ -170,22 +161,19 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
         clearPrevious: true,
       });
     }
-  }, [id, isErrorCargoBase]);
-
+  }, [id, isErrorCargoBase, notification]);
 
   const onSubmitForm = async (values: createFormSchemaCargosBaseData) => {
     try {
-      const data_fim_periodo_formatada = values.data_fim_periodo ? dayjs(values.data_fim_periodo).format("YYYY-MM-DD"): null;
+      const data_fim_periodo_formatada = values.data_fim_periodo ? dayjs(values.data_fim_periodo).format("YYYY-MM-DD") : null;
       let successMessage = "O cargo base foi criado.";
-      if (id) {             
+      if (id) {
         const partialValues: Partial<createFormSchemaCargosBaseData> = {
           ...values,
         };
 
         delete partialValues["descricao_eol"];
         delete partialValues["codigo_cargo"];
-
-        
 
         await editarCargosBase.mutateAsync({
           id,
@@ -204,9 +192,7 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
       });
 
       router.push("/pages/gestao/cargos-base");
-
     } catch (error) {
-      console.log("error: ", error);
       let message = "Não conseguimos criar o cargo base. Por favor, tente novamente.";
 
       if (id) {
@@ -222,25 +208,22 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
         description: message,
         clearPrevious: true,
       });
-
     }
   };
 
-
-  const quantidadeMaximaDeDiasDeLicenca = form.watch("quantidade_maxima_de_dias_de_licenca");
-  const pesquisarLicencasNoSigpec = form.watch("pesquisar_licencas_no_sigpec");
+  const quantidadeMaximaDeDiasDeLicenca = useWatch({ control: form.control, name: "quantidade_maxima_de_dias_de_licenca" });
+  const pesquisarLicencasNoSigpec = useWatch({ control: form.control, name: "pesquisar_licencas_no_sigpec" });
 
   useEffect(() => {
     void form.trigger(["quantidade_maxima_de_dias_de_licenca", "pesquisar_licencas_no_sigpec"]);
   }, [quantidadeMaximaDeDiasDeLicenca, pesquisarLicencasNoSigpec, form]);
 
-
   return {
     isLoadingCargosBase,
-    CargosBaseOpcoes: CargosBaseOpcoes,
+    CargosBaseOpcoes,
     isPending,
     form,
     onSubmitForm,
     isLoadingEditarCargosBase
   };
-} 
+}

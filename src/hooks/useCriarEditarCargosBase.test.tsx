@@ -30,6 +30,7 @@ const {
   useBuscarCargosBaseMock: vi.fn(),
   useBuscarCargosBaseByIdMock: vi.fn(),
   useMutationMock: vi.fn((options: { mutationFn: (args: unknown) => Promise<unknown>; onSuccess?: () => void }) => ({
+    isPending: false,
     mutateAsync: vi.fn(async (args: unknown) => {
       const result = await options.mutationFn(args);
       options.onSuccess?.();
@@ -41,7 +42,7 @@ const {
   formTriggerMock: vi.fn(),
   invalidateQueriesMock: vi.fn(),
 }));
-const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -51,6 +52,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("react-hook-form", () => ({
   useForm: useFormMock,
+  useWatch: ({ name }: { name: string }) => formWatchMock(name),
 }));
 
 vi.mock("@hookform/resolvers/zod", () => ({
@@ -62,11 +64,13 @@ vi.mock("./useBuscarCargosBase", () => ({
   useBuscarCargosBaseById: useBuscarCargosBaseByIdMock,
 }));
 
+const notificationMock = {
+  success: successNotificationMock,
+  error: errorNotificationMock,
+};
+
 vi.mock("@/components/providers/NotificationProvider", () => ({
-  useAppNotification: () => ({
-    success: successNotificationMock,
-    error: errorNotificationMock,
-  }),
+  useAppNotification: () => notificationMock,
 }));
 
 vi.mock("@tanstack/react-query", () => ({

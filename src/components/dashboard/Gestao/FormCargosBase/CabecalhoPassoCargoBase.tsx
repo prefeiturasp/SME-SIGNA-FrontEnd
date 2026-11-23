@@ -8,10 +8,6 @@ interface Props {
   readonly subtitle: string;
 }
 
-/**
- * Cabeçalho dos cards do cadastro de cargo base: título e subtítulo à esquerda
- * e, quando há cargo do EOL selecionado, o selo "Cargo: código - nome" à direita.
- */
 const CabecalhoPassoCargoBase: React.FC<Props> = ({ title, subtitle }) => {
   const { control } = useFormContext();
   const codigoCargo = useWatch({ control, name: "codigo_cargo" });

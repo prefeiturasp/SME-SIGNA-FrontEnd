@@ -33,20 +33,20 @@ vi.mock("./CabecalhoPassoCargoBase", () => ({
 }));
 
 vi.mock("@/components/ui/FieldsForm", () => ({
-  InputField: (props: { label: string; dataTestId?: string; "data-testid"?: string }) => {
+  InputField: (props: { label: string; dataTestId?: string }) => {
     inputFieldSpy(props);
-    return <div data-testid={props.dataTestId ?? props["data-testid"]}>{props.label}</div>;
+    return <div data-testid={props.dataTestId}>{props.label}</div>;
   },
   SelectField: (props: {
     name: string;
     label: string;
     options: Array<{ value: string; label: string }>;
-    "data-testid"?: string;
+    dataTestId?: string;
   }) => {
     selectFieldSpy(props);
     return (
       <div>
-        <div data-testid={props["data-testid"]}>{props.label}</div>
+        <div data-testid={props.dataTestId}>{props.label}</div>
         {props.options.map((option) => (
           <span key={option.value} data-testid={`option-${props.name}-${option.value}`}>
             {option.label}

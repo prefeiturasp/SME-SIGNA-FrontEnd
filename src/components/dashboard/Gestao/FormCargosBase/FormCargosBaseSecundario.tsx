@@ -1,11 +1,9 @@
-
 import { InfoCircleOutlined } from "@ant-design/icons";
 import { DateField, InputField, SwitchField } from '@/components/ui/FieldsForm';
 import React from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Tooltip } from 'antd';
 import CabecalhoPassoCargoBase from './CabecalhoPassoCargoBase';
-
 
 const FormCargosBaseSecundario: React.FC = () => {
   const { register, control, setValue } = useFormContext();
@@ -106,12 +104,7 @@ const FormCargosBaseSecundario: React.FC = () => {
                 dataTestId="input-pesquisar-licencas-no-sigpec"
                 showBlankSpace={false}
                 onChange={(value: boolean) => {
-                  if (value) {
-                    setValue("quantidade_maxima_de_dias_de_licenca", "15");
-                  }else{
-                    setValue("quantidade_maxima_de_dias_de_licenca", "0");
-                  }
-
+                  setValue("quantidade_maxima_de_dias_de_licenca", value ? "15" : "0");
                 }}
               />
             </div>
@@ -135,7 +128,6 @@ const FormCargosBaseSecundario: React.FC = () => {
                 <p className='pt-1 text-[12px]'>Informe o número máximo de dias que o servidor pode permanecer de licença.</p>
               </div>
             )}
-
           </div>
 
           <div className="border-b border-gray-200 pb-4">
@@ -150,7 +142,7 @@ const FormCargosBaseSecundario: React.FC = () => {
             />
           </div>
 
-          <div >
+          <div>
             <SwitchField
               register={register}
               control={control}
@@ -168,15 +160,15 @@ const FormCargosBaseSecundario: React.FC = () => {
           </div>
           {possuiPeriodoFechado && (
             <div className="pb-4 pl-8">
-                <DateField
-                  register={register}
-                  control={control}
-                  name="data_fim_periodo"
-                  label={
-                    <span className='required'>Data final do período*</span>
-                  }
-                  allowClear={false}
-                 />
+              <DateField
+                register={register}
+                control={control}
+                name="data_fim_periodo"
+                label={
+                  <span className='required'>Data final do período*</span>
+                }
+                allowClear={false}
+              />
               <p className='pt-1 text-[12px]'>Após a data selecionada, o cargo não possuirá mais validade administrativa.</p>
             </div>
           )}

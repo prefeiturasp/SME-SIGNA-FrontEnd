@@ -84,7 +84,12 @@ vi.mock("@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseSecundario",
   },
 }));
 
-
+vi.mock("@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseModulo", () => ({
+  default: () => {
+    moduloSpy();
+    return <div data-testid="form-modulo">form modulo</div>;
+  },
+}));
 
 const mockHook = (overrides: Record<string, unknown> = {}) => {
   useCriarEditarCargosBaseMock.mockReturnValue({
@@ -302,5 +307,16 @@ describe("Página de cadastro de cargo base", () => {
 
     expect(screen.getByTestId("btn-proximo")).toBeDisabled();
     expect(principalSpy).toHaveBeenCalledWith(expect.objectContaining({ isLoading: true }));
+  });
+
+  it("desabilita o botão de cadastrar enquanto o envio está em andamento", async () => {
+    mockHook({ isPending: true });
+
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+    await clicarProximo();
+
+    expect(screen.getByTestId("botao-cadastrar-cargo")).toBeDisabled();
   });
 });
