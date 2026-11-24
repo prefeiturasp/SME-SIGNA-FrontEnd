@@ -18,6 +18,7 @@ Funcionalidade: Fluxo esqueci a senha no sistema SIGNA
     E clico no botão continuar para voltar
 
   # CENÁRIO 2 — Esqueci a senha com RF inválido [ATIVO]
+  @esteira
   Cenário: Fluxo esqueci a senha com RF inválido
     Dado que eu acesso o sistema SIGNA
     E valido a existência do link "Esqueci minha senha"

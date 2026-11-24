@@ -1,6 +1,6 @@
 # language: pt
 
-@login @autenticacao @smoke
+@login @autenticacao @smoke @esteira
 Funcionalidade: Autenticação no Sistema SIGNA
   Como um usuário do sistema SIGNA
   Eu quero realizar login com minhas credenciais

@@ -73,7 +73,7 @@ Funcionalidade: Ações da listagem de Atos Administrativos
   @acoes_listagem @anular_apostila @critico
   Cenário: Anular uma apostila a partir do menu de ações da listagem
 
-    Quando seleciona uma apostila de forma aleatoria na listagem
+    Quando seleciona uma apostila ainda não anulada de forma aleatoria na listagem
     E navega para a seção Action
     E clica e seleciona a opção "Anular Apostila"
     Então o sistema exibe a tela de anulação de apostila
@@ -97,7 +97,7 @@ Funcionalidade: Ações da listagem de Atos Administrativos
   @acoes_listagem @excluir @critico
   Cenário: Excluir uma designação não publicada a partir do menu de ações da listagem
 
-    Quando seleciona uma designação não publicada de forma aleatoria na listagem
+    Quando seleciona uma designação não publicada sem atos vinculados de forma aleatoria na listagem
     E navega para a seção Action
     E clica e seleciona a opção "Excluir"
     Então o sistema exibe o modal de confirmação "Excluir designação"
@@ -152,26 +152,21 @@ Funcionalidade: Ações da listagem de Atos Administrativos
     E navega para a seção Action
     Então o menu de ações não exibe a opção "Cessar"
 
-  # CENÁRIO 13 — Ato já com insubsistência não oferece "Tornar insubsistente" de novo [BLOQUEADO]
-  # Regra de negócio: não é possível tornar insubsistente duas vezes o mesmo
-  # ato. @skip: nenhuma designação publicada com insubsistência vinculada
-  # existe hoje em QA — falta de massa de dado, não bug. Reativar quando
-  # existir esse dado.
-  @acoes_listagem @regras_menu @regressao @skip
+  # CENÁRIO 13 — Ato já com insubsistência não oferece "Tornar insubsistente" de novo
+  # Regra de negócio: não é possível tornar insubsistente duas vezes o mesmo ato.
+  @acoes_listagem @regras_menu @regressao
   Cenário: Menu de ações de um ato já com insubsistência vinculada não exibe Tornar insubsistente novamente
 
     Quando seleciona um ato com insubsistência vinculada de forma aleatoria na listagem
     E navega para a seção Action
     Então o menu de ações não exibe a opção "Tornar insubsistente"
 
-  # CENÁRIO 14 — Anular apostila de cessação pela listagem [BLOQUEADO]
+  # CENÁRIO 14 — Anular apostila de cessação pela listagem
   # Mesmo caminho do Cenário 6, para o tipo "Apostila de Cessação".
-  # @skip: filtro retorna "Não há dados" em QA — falta de massa de dado, não
-  # bug. Reativar quando existir esse dado.
-  @acoes_listagem @anular_apostila @critico @skip
+  @acoes_listagem @anular_apostila @critico
   Cenário: Anular uma apostila de cessação a partir do menu de ações da listagem
 
-    Quando seleciona uma apostila de cessação de forma aleatoria na listagem
+    Quando seleciona uma apostila de cessação ainda não anulada de forma aleatoria na listagem
     E navega para a seção Action
     E clica e seleciona a opção "Anular Apostila"
     Então o sistema exibe a tela de anulação de apostila

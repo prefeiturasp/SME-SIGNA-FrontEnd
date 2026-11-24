@@ -68,7 +68,6 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
       E o campo "Detalhe para quadro de histórico por ano" da edição exibe a opção guardada
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
 
@@ -179,7 +178,6 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
       E valida a existencia dos botões de edição "Voltar" e "Avançar"
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
 
@@ -190,19 +188,19 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
 
     # CENÁRIO 4 — Editar todos os campos editáveis da cessação e conferir na reabertura da edição
     @editar-cessacao @editar-campos @critico @smoke
-    Cenário: Editar vários campos da cessação da portaria 45666, salvar e conferir na edição
+    Cenário: Editar vários campos da cessação da portaria 4566617, salvar e conferir na edição
 
       Quando clica em tipo e seleciona "Cessação"
-      E preencho o filtro "Portaria de designação" com "45666"
+      E preencho o filtro "Portaria de designação" com "4566617"
       E clico no botão "Pesquisar"
       Então o sistema exibe registros compatíveis com o filtro "Portaria de designação"
-      E a tabela apresenta resultado para "45666"
+      E a tabela apresenta resultado para "4566617"
 
       Quando clica no menu de ações e seleciona "Editar" para a cessação filtrada
       Então o sistema exibe a tela de edição da cessação
 
       Quando expande a seção "Portaria de cessação"
-      E o campo "Portaria de cessação" da edição exibe o valor "45666"
+      E o campo "Portaria de cessação" da edição exibe o valor "4566617"
       E edita o campo "Nº SEI" com um novo número e guarda o valor para conferência
       E edita o campo de data "Cessação a partir de" com uma data entre 1 e 30 dias após hoje e guarda o valor para conferência
       E inverte a opção do campo "A pedido?" e guarda o valor para conferência
@@ -214,14 +212,14 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
       Então o sistema direciona para a tela "Atos administrativos"
 
       Quando clica em tipo e seleciona "Cessação"
-      E preencho o filtro "Portaria de designação" com "45666"
+      E preencho o filtro "Portaria de designação" com "4566617"
       E clico no botão "Pesquisar"
       Então a tabela apresenta o novo valor do "Nº SEI" editado
 
       Quando clica no menu de ações e seleciona "Editar" para a cessação filtrada
       Então o sistema exibe a tela de edição da cessação
       Quando expande a seção "Portaria de cessação"
-      Então o campo "Portaria de cessação" da edição exibe o valor "45666"
+      Então o campo "Portaria de cessação" da edição exibe o valor "4566617"
       E o campo "Nº SEI" da edição exibe o valor guardado
       E o campo "Cessação a partir de" da edição exibe o valor guardado
       E a opção guardada está marcada no campo "A pedido?"
@@ -229,25 +227,24 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
       E a opção guardada está marcada no campo "Aposentadoria?"
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
 
     # CENÁRIO 5 — Editar vários campos da cessação e conferir na consulta
     @editar-cessacao @editar-campos @critico
-    Cenário: Editar vários campos da cessação da portaria 45666, salvar e conferir na consulta
+    Cenário: Editar vários campos da cessação da portaria 4566617, salvar e conferir na consulta
 
       Quando clica em tipo e seleciona "Cessação"
-      E preencho o filtro "Portaria de designação" com "45666"
+      E preencho o filtro "Portaria de designação" com "4566617"
       E clico no botão "Pesquisar"
       Então o sistema exibe registros compatíveis com o filtro "Portaria de designação"
-      E a tabela apresenta resultado para "45666"
+      E a tabela apresenta resultado para "4566617"
 
       Quando clica no menu de ações e seleciona "Editar" para a cessação filtrada
       Então o sistema exibe a tela de edição da cessação
 
       Quando expande a seção "Portaria de cessação"
-      E o campo "Portaria de cessação" da edição exibe o valor "45666"
+      E o campo "Portaria de cessação" da edição exibe o valor "4566617"
       E edita o campo "Nº SEI" com um novo número e guarda o valor para conferência
       E edita o campo de data "Cessação a partir de" com uma data entre 1 e 30 dias após hoje e guarda o valor para conferência
       E inverte a opção do campo "A pedido?" e guarda o valor para conferência
@@ -259,7 +256,7 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
       Então o sistema direciona para a tela "Atos administrativos"
 
       Quando clica em tipo e seleciona "Cessação"
-      E preencho o filtro "Portaria de designação" com "45666"
+      E preencho o filtro "Portaria de designação" com "4566617"
       E clico no botão "Pesquisar"
       Então a tabela apresenta o novo valor do "Nº SEI" editado
 
@@ -277,13 +274,13 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
 
     # CENÁRIO 6 — Validar campos e textos da tela de edição da cessação
     @editar-cessacao @editar-validacao-campos
-    Cenário: Validar os campos e textos da tela de edição da cessação da portaria 45666
+    Cenário: Validar os campos e textos da tela de edição da cessação da portaria 4566617
 
       Quando clica em tipo e seleciona "Cessação"
-      E preencho o filtro "Portaria de designação" com "45666"
+      E preencho o filtro "Portaria de designação" com "4566617"
       E clico no botão "Pesquisar"
       Então o sistema exibe registros compatíveis com o filtro "Portaria de designação"
-      E a tabela apresenta resultado para "45666"
+      E a tabela apresenta resultado para "4566617"
 
       Quando clica no menu de ações e seleciona "Editar" para a cessação filtrada
       Então o sistema exibe a tela de edição da cessação
@@ -341,14 +338,13 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
         | A pedido?             |
         | Remoção?              |
         | Aposentadoria?        |
-      E o campo "Portaria de cessação" da edição exibe o valor "45666"
+      E o campo "Portaria de cessação" da edição exibe o valor "4566617"
       E o campo "Nº SEI" da edição está preenchido
       E o campo "D.O" da edição está desabilitado
       E valida a existencia dos botões:
         | Trechos para o SEI |
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
 
@@ -392,7 +388,6 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
       E o campo "Observações" da edição exibe o valor guardado
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
 
@@ -497,7 +492,6 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
         | Trechos para o SEI |
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
 
@@ -541,7 +535,6 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
       E o campo "Observações" da edição exibe o valor guardado
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
 
@@ -646,7 +639,6 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
         | Trechos para o SEI |
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
 
@@ -711,7 +703,6 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
       E o campo "Detalhe para quadro de histórico por ano" da edição exibe a opção guardada
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
 
@@ -847,6 +838,5 @@ Funcionalidade: Editar Designação, Cessação, Insubsistência e Apostila a pa
         | Gerar texto SEI |
 
       Quando o sistema navega até o menu lateral esquerdo
-      E seleciona a opção "Início" no menu lateral
       E seleciona a opção "Atos administrativos" no menu lateral
       Então o sistema direciona para a tela "Atos administrativos"
