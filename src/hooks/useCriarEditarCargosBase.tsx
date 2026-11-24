@@ -105,7 +105,7 @@ export const cargoBaseParaFormulario = (
   };
 };
 
-export function useCriarEditarCargosBase(id: number | null = null, defaultValues: createFormSchemaCargosBaseData = defaultValuesCreateEdit) {
+export function useCriarEditarCargosBase(id: number | null = null, codigoCargo: string | undefined = undefined, defaultValues: createFormSchemaCargosBaseData = defaultValuesCreateEdit) {
 
   const router = useRouter();
   const notification = useAppNotification();
@@ -141,9 +141,16 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
 
   const isPending = criarCargosBase.isPending || editarCargosBase.isPending;
 
+  // O cargo escolhido na listagem chega por `?codigo_cargo=...` e já entra como
+  // valor inicial do formulário de cadastro.
+  const valoresIniciais = useMemo<createFormSchemaCargosBaseData>(
+    () => ({ ...defaultValues, codigo_cargo: codigoCargo || defaultValues.codigo_cargo }),
+    [codigoCargo, defaultValues]
+  );
+
   const form = useForm<createFormSchemaCargosBaseData>({
     resolver: zodResolver((id ? editFormSchemaCargosBase : createFormSchemaCargosBase) as typeof createFormSchemaCargosBase),
-    defaultValues: { ...defaultValues },
+    defaultValues: valoresIniciais,
     mode: "onChange",
   });
 

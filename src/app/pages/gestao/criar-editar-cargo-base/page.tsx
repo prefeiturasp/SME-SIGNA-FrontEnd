@@ -43,6 +43,7 @@ const ULTIMO_PASSO = CAMPOS_POR_PASSO.length - 1;
 export default function CriarEditarCargoBase() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+  const codigoCargo = searchParams.get("codigo_cargo");
   const [passoAtual, setPassoAtual] = useState(0);
 
   const {
@@ -52,7 +53,7 @@ export default function CriarEditarCargoBase() {
     isLoadingEditarCargosBase,
     isLoadingCargosBase,
     isPending,
-  } = useCriarEditarCargosBase(id ? Number(id) : null);
+  } = useCriarEditarCargosBase(id ? Number(id) : null, codigoCargo ?? undefined);
 
   const router = useRouter();
   const isLoading = isLoadingEditarCargosBase || isLoadingCargosBase;

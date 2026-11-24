@@ -176,11 +176,31 @@ describe("useCriarEditarCargosBase", () => {
       data_fim_periodo: new Date(2026, 0, 31),
     };
 
-    renderHook(() => useCriarEditarCargosBase(null, customDefaults));
+    renderHook(() => useCriarEditarCargosBase(null, undefined, customDefaults));
 
     expect(useFormMock).toHaveBeenCalledWith(
       expect.objectContaining({
         defaultValues: customDefaults,
+      }),
+    );
+  });
+
+  it("pré-seleciona o cargo recebido por parâmetro", () => {
+    renderHook(() => useCriarEditarCargosBase(null, "3360"));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "3360" }),
+      }),
+    );
+  });
+
+  it("ignora codigoCargo vazio e mantém o código padrão", () => {
+    renderHook(() => useCriarEditarCargosBase(null, ""));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "" }),
       }),
     );
   });

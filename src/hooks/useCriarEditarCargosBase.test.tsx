@@ -277,11 +277,92 @@ describe("hooks/useCriarEditarCargosBase", () => {
       data_fim_periodo: new Date(2026, 0, 31, 23, 59, 59, 999),
     };
 
-    renderHook(() => useCriarEditarCargosBase(null, customDefaults));
+    renderHook(() => useCriarEditarCargosBase(null, undefined, customDefaults));
 
     expect(useFormMock).toHaveBeenCalledWith(
       expect.objectContaining({
         defaultValues: customDefaults,
+      }),
+    );
+  });
+
+  it("pré-seleciona o cargo recebido por parâmetro", () => {
+    renderHook(() => useCriarEditarCargosBase(null, "3360"));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "3360" }),
+      }),
+    );
+  });
+
+  it("mantém os demais valores padrão ao pré-selecionar o cargo", () => {
+    renderHook(() => useCriarEditarCargosBase(null, "3360"));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: {
+          grupamento: "",
+          codigo_cargo: "3360",
+          descricao_resumida: "",
+          descricao_completa: "",
+          descricao_eol: "",
+          provimento: "",
+          situacao_funcional: "",
+          status: "",
+          utilizado_para_funcoes: false,
+          utilizado_para_designacoes: false,
+          utilizado_para_ste: false,
+          utilizado_para_permutas: false,
+          cargo_base_ficticio: false,
+          testar_laudo: false,
+          pesquisar_licencas_no_sigpec: false,
+          quantidade_maxima_de_dias_de_licenca: "0",
+          permite_substituicao: false,
+          possui_periodo_fechado: false,
+          data_fim_periodo: null,
+        },
+      }),
+    );
+  });
+
+  it("sobrepõe o código padrão quando recebe codigoCargo junto dos defaults", () => {
+    const customDefaults: createFormSchemaCargosBaseData = {
+      grupamento: "2",
+      codigo_cargo: "9",
+      descricao_resumida: "Resumo",
+      descricao_completa: "Completa",
+      descricao_eol: "Completa",
+      situacao_funcional: "1",
+      status: "3",
+      utilizado_para_funcoes: true,
+      utilizado_para_designacoes: true,
+      utilizado_para_ste: true,
+      utilizado_para_permutas: false,
+      cargo_base_ficticio: true,
+      testar_laudo: false,
+      pesquisar_licencas_no_sigpec: true,
+      quantidade_maxima_de_dias_de_licenca: "10",
+      permite_substituicao: true,
+      possui_periodo_fechado: true,
+      data_fim_periodo: null,
+    };
+
+    renderHook(() => useCriarEditarCargosBase(null, "3360", customDefaults));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: { ...customDefaults, codigo_cargo: "3360" },
+      }),
+    );
+  });
+
+  it("ignora codigoCargo vazio e mantém o código padrão", () => {
+    renderHook(() => useCriarEditarCargosBase(null, ""));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "" }),
       }),
     );
   });

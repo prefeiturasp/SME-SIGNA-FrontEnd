@@ -10,6 +10,7 @@ const secundarioSpy = vi.fn();
 const moduloSpy = vi.fn();
 const stepperSpy = vi.fn();
 let searchParamId: string | null = null;
+let searchParamCodigoCargo: string | null = null;
 
 type OnValid = (payload: unknown) => void;
 type OnInvalid = (errors: Record<string, unknown>) => void;
@@ -25,7 +26,11 @@ const useCriarEditarCargosBaseMock = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
   useSearchParams: () => ({
-    get: (key: string) => (key === "id" ? searchParamId : null),
+    get: (key: string) => {
+      if (key === "id") return searchParamId;
+      if (key === "codigo_cargo") return searchParamCodigoCargo;
+      return null;
+    },
   }),
 }));
 
@@ -118,6 +123,7 @@ describe("Página de cadastro de cargo base", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     searchParamId = null;
+    searchParamCodigoCargo = null;
     triggerMock.mockResolvedValue(true);
     mockHook();
   });
@@ -329,7 +335,7 @@ describe("Página de cadastro de cargo base", () => {
 
     render(<CadastrarCargoBase />);
 
-    expect(useCriarEditarCargosBaseMock).toHaveBeenCalledWith(77);
+    expect(useCriarEditarCargosBaseMock).toHaveBeenCalledWith(77, undefined);
     expect(screen.getByTestId("page-title")).toHaveTextContent("Editar cargo base");
     expect(pageHeaderSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -351,6 +357,21 @@ describe("Página de cadastro de cargo base", () => {
     await clicarProximo();
 
     expect(screen.getByTestId("botao-cadastrar-cargo")).toHaveTextContent("Salvar");
+  });
+
+  it("envia o cargo escolhido na querystring para pré-seleção no formulário", () => {
+    searchParamCodigoCargo = "3360";
+
+    render(<CadastrarCargoBase />);
+
+    expect(useCriarEditarCargosBaseMock).toHaveBeenCalledWith(null, "3360");
+    expect(screen.getByTestId("page-title")).toHaveTextContent("Cadastrar cargo base");
+  });
+
+  it("envia undefined quando a querystring não tem codigo_cargo", () => {
+    render(<CadastrarCargoBase />);
+
+    expect(useCriarEditarCargosBaseMock).toHaveBeenCalledWith(null, undefined);
   });
 
   it("desabilita próximo enquanto carrega os dados", () => {

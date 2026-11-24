@@ -9,12 +9,14 @@ import { FormProvider } from "react-hook-form";
 import { useVisualizarCargosBase } from "@/hooks/useVisualizarCargosBase";
 import FiltroDeCargosBase from "@/components/dashboard/Gestao/FiltroDeCargosBase/FiltroDeCargosBase";
 import ListagemDeCargos from "@/components/dashboard/Gestao/ListagemDeCargos/ListagemDeCargos";
+import ModalSelecaoDeCargo from "@/components/dashboard/Gestao/ModalSelecaoDeCargo/ModalSelecaoDeCargo";
+import { useState } from "react";
 
 
 
 export default function CargosBase() {
-  const { 
-    isPending,    
+  const {
+    isPending,
     resultado,
     onPageChange,
     page,
@@ -23,6 +25,23 @@ export default function CargosBase() {
     handleClear,
   } = useVisualizarCargosBase();
   const router = useRouter();
+
+  const [isModalSelecaoDeCargoOpen, setIsModalSelecaoDeCargoOpen] = useState(false);
+  
+  const openModalSelecaoDeCargo = () => {
+    setIsModalSelecaoDeCargoOpen(true);
+  }
+  const closeModalSelecaoDeCargo = () => {
+    setIsModalSelecaoDeCargoOpen(false);
+  }
+
+
+
+  const handleConfirmarSelecaoDeCargo = ({ codigo_cargo }: { codigo_cargo: string }) => {
+    router.push(
+      `/pages/gestao/criar-editar-cargo-base?codigo_cargo=${encodeURIComponent(codigo_cargo)}`
+    );
+  }
   return (
     <>
       <PageHeader
@@ -41,7 +60,7 @@ export default function CargosBase() {
             className="w-full flex items-center justify-center gap-2"
             variant="destructive"
             data-testid="botao-proximo"
-            onClick={() => router.push("/pages/gestao/criar-editar-cargo-base")}
+            onClick={() => openModalSelecaoDeCargo()}
           >Cadastrar novo cargo
             <Plus />
           </Button>
@@ -66,6 +85,13 @@ export default function CargosBase() {
           page={page}
           isLoading={isPending}
         />
+
+        <ModalSelecaoDeCargo
+          isOpen={isModalSelecaoDeCargoOpen}
+          onClose={closeModalSelecaoDeCargo}
+          onConfirm={handleConfirmarSelecaoDeCargo}
+        />
+
 
       </ FundoBranco>
     </>
