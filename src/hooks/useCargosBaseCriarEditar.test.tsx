@@ -23,7 +23,7 @@ const {
   formWatchMock: vi.fn(),
   formTriggerMock: vi.fn(),
 }));
-const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -33,6 +33,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("react-hook-form", () => ({
   useForm: useFormMock,
+  useWatch: ({ name }: { name: string }) => formWatchMock(name),
 }));
 
 vi.mock("@hookform/resolvers/zod", () => ({
@@ -47,6 +48,7 @@ vi.mock("@tanstack/react-query", () => ({
     mutationFn: (params: unknown) => Promise<unknown>;
     onSuccess?: () => void;
   }) => ({
+    isPending: false,
     mutateAsync: async (params: unknown) => {
       const result = await mutationFn(params);
       onSuccess?.();
@@ -66,11 +68,13 @@ vi.mock("./useBuscarCargosBase", () => ({
   useBuscarCargosBaseById: vi.fn(),
 }));
 
+const notificationMock = {
+  success: successNotificationMock,
+  error: errorNotificationMock,
+};
+
 vi.mock("@/components/providers/NotificationProvider", () => ({
-  useAppNotification: () => ({
-    success: successNotificationMock,
-    error: errorNotificationMock,
-  }),
+  useAppNotification: () => notificationMock,
 }));
 
 describe("useCriarEditarCargosBase", () => {
@@ -213,6 +217,7 @@ describe("useCriarEditarCargosBase", () => {
 
     expect(formResetMock).toHaveBeenCalledWith({
       ...cargoBase,
+      provimento: "",
       data_fim_periodo: new Date("2026/01/31"),
       quantidade_maxima_de_dias_de_licenca: "20",
     });

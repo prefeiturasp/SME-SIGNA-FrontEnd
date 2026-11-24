@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import FormCargosBasePrincipal from "./FormCargosBasePrincipal";
 
-const simpleTableHeaderSpy = vi.fn();
+const cabecalhoSpy = vi.fn();
 const inputFieldSpy = vi.fn();
 const selectFieldSpy = vi.fn();
 const comboboxSpy = vi.fn();
@@ -20,9 +20,9 @@ vi.mock("react-hook-form", () => ({
   }),
 }));
 
-vi.mock("../../SimpleTableHeader/SimpleTableHeader", () => ({
+vi.mock("./CabecalhoPassoCargoBase", () => ({
   default: (props: { title: string; subtitle: string }) => {
-    simpleTableHeaderSpy(props);
+    cabecalhoSpy(props);
     return (
       <div>
         <span>{props.title}</span>
@@ -33,20 +33,20 @@ vi.mock("../../SimpleTableHeader/SimpleTableHeader", () => ({
 }));
 
 vi.mock("@/components/ui/FieldsForm", () => ({
-  InputField: (props: { label: string; dataTestId?: string; "data-testid"?: string }) => {
+  InputField: (props: { label: string; dataTestId?: string }) => {
     inputFieldSpy(props);
-    return <div data-testid={props.dataTestId ?? props["data-testid"]}>{props.label}</div>;
+    return <div data-testid={props.dataTestId}>{props.label}</div>;
   },
   SelectField: (props: {
     name: string;
     label: string;
     options: Array<{ value: string; label: string }>;
-    "data-testid"?: string;
+    dataTestId?: string;
   }) => {
     selectFieldSpy(props);
     return (
       <div>
-        <div data-testid={props["data-testid"]}>{props.label}</div>
+        <div data-testid={props.dataTestId}>{props.label}</div>
         {props.options.map((option) => (
           <span key={option.value} data-testid={`option-${props.name}-${option.value}`}>
             {option.label}
@@ -130,7 +130,7 @@ describe("FormCargosBasePrincipal", () => {
       />,
     );
 
-    expect(simpleTableHeaderSpy).toHaveBeenCalledWith({
+    expect(cabecalhoSpy).toHaveBeenCalledWith({
       title: "Informações do cargo",
       subtitle: "Dados de identificação e classificação funcional.",
     });
