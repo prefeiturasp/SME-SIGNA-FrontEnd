@@ -1,11 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
-import { fetchCargosBaseAction } from "@/actions/cargos-base";
 import formSchemaSelecaoDeCargo, {
   formSchemaSelecaoDeCargoData,
 } from "@/components/dashboard/Gestao/ModalSelecaoDeCargo/formSchemaSelecaoDeCargo";
@@ -26,6 +24,7 @@ export interface UseModalSelecaoDeCargoParams {
 
 export function useModalSelecaoDeCargo({ onConfirm, onClose }: UseModalSelecaoDeCargoParams = {}) {
   const { error: notifyError } = useAppNotification();
+  const [isPending, startTransition] = useTransition();
 
   const filterForm = useForm<formSchemaSelecaoDeCargoData>({
     resolver: zodResolver(formSchemaSelecaoDeCargo),
@@ -53,8 +52,10 @@ export function useModalSelecaoDeCargo({ onConfirm, onClose }: UseModalSelecaoDe
       (item: ICargoType) => String(item.codigoCargo) === values.codigo_cargo
     );
 
-    onConfirm?.(values, cargo);
-    onClose?.();
+    startTransition(() => {
+      onConfirm?.(values, cargo);
+      onClose?.();
+    });
   };
 
   return {
@@ -62,6 +63,7 @@ export function useModalSelecaoDeCargo({ onConfirm, onClose }: UseModalSelecaoDe
     onSubmitFilterForm,
     cargosOpcoes,
     isLoadingCargos,
+    isPending,
     defaultValues: defaultValuesSelecaoDeCargo,
   };
 }

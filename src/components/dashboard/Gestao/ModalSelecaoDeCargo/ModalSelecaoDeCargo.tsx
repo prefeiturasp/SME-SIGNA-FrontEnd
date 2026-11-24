@@ -20,7 +20,7 @@ interface ModalSelecaoDeCargoProps {
 
 export default function ModalSelecaoDeCargo({ isOpen, onClose, onConfirm }: Readonly<ModalSelecaoDeCargoProps>) {
 
-  const { filterForm, onSubmitFilterForm, cargosOpcoes, isLoadingCargos } =
+  const { filterForm, onSubmitFilterForm, cargosOpcoes, isLoadingCargos, isPending } =
     useModalSelecaoDeCargo({ onConfirm, onClose });
 
   const cargosOpcoesCombobox = cargosOpcoes.map((cargo: ICargoType) => ({
@@ -94,8 +94,8 @@ export default function ModalSelecaoDeCargo({ isOpen, onClose, onConfirm }: Read
                 type="submit"
                 variant="destructive"
                 data-testid="botao-continuar-selecao-de-cargo"
-                disabled={isLoadingCargos}
-                loading={filterForm.formState.isSubmitting}
+                disabled={isLoadingCargos || isPending}
+                loading={isPending || filterForm.formState.isSubmitting}
               >
                 <span className="font-bold">Continuar</span>
               </Button>

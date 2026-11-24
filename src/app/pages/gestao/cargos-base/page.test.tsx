@@ -9,6 +9,7 @@ const filtroSpy = vi.fn();
 const handleClearMock = vi.fn();
 const onSubmitFilterFormMock = vi.fn();
 const listagemSpy = vi.fn();
+const modalSpy = vi.fn();
 const handleSubmitMock = vi.fn((callback: (...args: unknown[]) => unknown) => (event?: Event) => {
   callback({ submitted: true });
   event?.preventDefault();
@@ -66,6 +67,36 @@ vi.mock("@/components/dashboard/Gestao/ListagemDeCargos/ListagemDeCargos", () =>
   default: (props: Record<string, unknown>) => {
     listagemSpy(props);
     return <div>listagem de cargos base</div>;
+  },
+}));
+
+vi.mock("@/components/dashboard/Gestao/ModalSelecaoDeCargo/ModalSelecaoDeCargo", () => ({
+  default: ({
+    isOpen,
+    onClose,
+    onConfirm,
+  }: {
+    isOpen: boolean;
+    onClose: () => void;
+    onConfirm?: (values: { codigo_cargo: string }) => void;
+  }) => {
+    modalSpy({ isOpen, onClose, onConfirm });
+    return (
+      <div data-testid="modal-selecao-de-cargo">
+        <button
+          type="button"
+          aria-label="Confirmar seleção de cargo"
+          data-testid="confirmar-selecao-de-cargo"
+          onClick={() => onConfirm?.({ codigo_cargo: "3360" })}
+        />
+        <button
+          type="button"
+          aria-label="Fechar seleção de cargo"
+          data-testid="fechar-selecao-de-cargo"
+          onClick={onClose}
+        />
+      </div>
+    );
   },
 }));
 
@@ -158,10 +189,27 @@ describe("Página Gestão de cargos base", () => {
     );
   });
 
-  it("navega para cadastro de cargo base ao clicar no botão do header", () => {
+  it("navega para cadastro de cargo base com o código escolhido no modal", () => {
+    render(<CargosBase />);
+
+    expect(modalSpy).toHaveBeenLastCalledWith(expect.objectContaining({ isOpen: false }));
+
+    fireEvent.click(screen.getByTestId("botao-proximo"));
+    expect(modalSpy).toHaveBeenLastCalledWith(expect.objectContaining({ isOpen: true }));
+
+    fireEvent.click(screen.getByTestId("confirmar-selecao-de-cargo"));
+    expect(pushMock).toHaveBeenCalledWith(
+      "/pages/gestao/criar-editar-cargo-base?codigo_cargo=3360",
+    );
+  });
+
+  it("fecha o modal de seleção de cargo ao cancelar", () => {
     render(<CargosBase />);
 
     fireEvent.click(screen.getByTestId("botao-proximo"));
-    expect(pushMock).toHaveBeenCalledWith("/pages/gestao/criar-editar-cargo-base");
+    fireEvent.click(screen.getByTestId("fechar-selecao-de-cargo"));
+
+    expect(modalSpy).toHaveBeenLastCalledWith(expect.objectContaining({ isOpen: false }));
+    expect(pushMock).not.toHaveBeenCalled();
   });
 });

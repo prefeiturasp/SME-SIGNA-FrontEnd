@@ -98,6 +98,7 @@ const useCriarHookComForm = () => {
 
 const baseHookReturn = (overrides: Record<string, unknown> = {}) => ({
   ...useCriarHookComForm(),
+  isPending: false,
   ...overrides,
 });
 
@@ -155,6 +156,19 @@ describe("ModalSelecaoDeCargo", () => {
 
     expect(screen.queryByTestId("combobox-wrapper")).not.toBeInTheDocument();
     expect(screen.getByTestId("botao-continuar-selecao-de-cargo")).toBeDisabled();
+  });
+
+  it("mantém o continuar em loading e desabilitado enquanto a navegação está pendente", () => {
+    useModalSelecaoDeCargoMock.mockImplementation(() =>
+      baseHookReturn({ isPending: true }),
+    );
+
+    render(<ModalSelecaoDeCargo isOpen onClose={onCloseMock} />);
+
+    const continuar = screen.getByTestId("botao-continuar-selecao-de-cargo");
+
+    expect(continuar).toBeDisabled();
+    expect(continuar).toHaveAttribute("data-loading", "true");
   });
 
   it("fecha o modal ao cancelar", () => {

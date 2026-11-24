@@ -42,6 +42,7 @@ export default function CargosBase() {
       `/pages/gestao/criar-editar-cargo-base?codigo_cargo=${encodeURIComponent(codigo_cargo)}`
     );
   }
+  
   return (
     <>
       <PageHeader
