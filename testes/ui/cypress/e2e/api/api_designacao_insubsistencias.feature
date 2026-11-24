@@ -54,8 +54,7 @@ Funcionalidade: API SIGNA - Insubsistências
 
   # Ciclo de vida — cria designação de apoio, cria insubsistência
   # vinculada, consulta, exclui os dois ao final
-  # @skip: nenhum RF do pool retorna servidor válido em QA (execução de 10/11/2026).
-  @critico @ciclo_de_vida @usa_designacao_de_apoio @skip
+  @critico @ciclo_de_vida @usa_designacao_de_apoio
   Cenário: Criar, consultar e excluir uma insubsistência
     Dado que existe uma designação de apoio válida para este teste
     Quando eu crio uma insubsistência vinculada à designação de apoio

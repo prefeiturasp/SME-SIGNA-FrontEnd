@@ -124,6 +124,9 @@ Then('o módulo do cargo {string} deve ser {int}', (nomeCargo, moduloEsperado) =
 // e o corpo traz nome/RF de servidores) e o screenshot captura o painel do
 // cy.api com a resposta renderizada.
 Then('registro a resposta da unidade como evidência', () => {
+  // No Jenkins (CI) não gera evidência — só localmente.
+  if (Cypress.env('CI')) return
+
   const nomeArquivo = Cypress.currentTest.title.replace(/[^\wÀ-ſ-]+/g, '_')
 
   cy.get('@response').then((res) => {

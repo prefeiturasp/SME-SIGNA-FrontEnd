@@ -34,7 +34,8 @@ beforeEach(() => {
 afterEach(function() {
   // capture: 'fullPage' evita o erro "height greater than zero" quando o teste
   // falha dentro de um within() ou com viewport não renderizado
-  if (this.currentTest.state === 'failed') {
+  // No Jenkins (CI) não gera evidência — só localmente.
+  if (!Cypress.env('CI') && this.currentTest.state === 'failed') {
     const testName = this.currentTest.title.replace(/\s+/g, '_');
     cy.screenshot(`failed-${testName}`, { capture: 'fullPage' });
   }

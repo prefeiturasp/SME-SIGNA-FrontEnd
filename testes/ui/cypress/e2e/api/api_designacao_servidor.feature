@@ -23,16 +23,14 @@ Funcionalidade: API SIGNA - Busca de servidor para designação
     Dado que estou autenticado na API do SIGNA
 
   # POST /designacao/servidor — smoke
-  # @skip: nenhum RF do pool retorna servidor válido em QA (execução de 10/11/2026).
-  @smoke @busca_servidor @skip
+  @smoke @busca_servidor
   Cenário: Buscar servidor por RF válido
     Quando eu busco um servidor válido do pool de RFs conhecidos
     Então o status code da resposta do SIGNA deve ser 200
     E a resposta do servidor deve ser um objeto com o RF pesquisado
 
   # POST /designacao/servidor — estrutura
-  # @skip: nenhum RF do pool retorna servidor válido em QA (execução de 10/11/2026).
-  @validacao @estrutura @busca_servidor @skip
+  @validacao @estrutura @busca_servidor
   Cenário: Validar campos obrigatórios do servidor retornado
     Quando eu busco um servidor válido do pool de RFs conhecidos
     Então o status code da resposta do SIGNA deve ser 200
@@ -49,8 +47,7 @@ Funcionalidade: API SIGNA - Busca de servidor para designação
   # criação de designação (ver mapearPayloadDesignacao em
   # src/utils/designacao/mapearPayload.ts). Não falha o teste: documenta a
   # condição real encontrada em QA no momento da execução.
-  # @skip: nenhum RF do pool retorna servidor válido em QA (execução de 10/11/2026).
-  @validacao @dados_opcionais @skip
+  @validacao @dados_opcionais
   Cenário: Registrar quando o servidor não possui cargo sobreposto ou local de exercício
     Quando eu busco um servidor válido do pool de RFs conhecidos
     Então o status code da resposta do SIGNA deve ser 200

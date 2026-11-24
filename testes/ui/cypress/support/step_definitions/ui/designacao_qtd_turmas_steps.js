@@ -79,6 +79,9 @@ Then('o campo {string} deve exibir {string}', (label, valorEsperado) => {
 // Duas evidências: o campo na tela e o modal "Detalhamento de turmas"
 // (total, distribuição por turno/ciclo e SPI — mesma fonte do campo).
 Then('registro a evidência da tela de designação', () => {
+  // No Jenkins (CI) não gera evidência — só localmente.
+  if (Cypress.env('CI')) return;
+
   cy.contains('p', /^Qtd\. Turmas$/).scrollIntoView({ offset: { top: -200, left: 0 } });
   cy.screenshot('evidencia_qtd_turmas', { capture: 'viewport' });
 

@@ -185,6 +185,10 @@ Then('a tabela apresenta resultado para {string}', (valor) => {
   // Servidor/RF filtram por titular OU indicado (nome_titular_e_indicado),
   // mas a tabela só exibe o indicado — linhas em que o valor buscado é o
   // titular aparecem sem ele. Aqui basta ao menos uma linha com o valor.
+  // Quando o último filtro é Status (busca combinada RF + Status), toda linha
+  // precisa conter o valor — por isso o cenário usa um RF que é o indicado em
+  // todos os atos publicados dele (7311559: 12 de 12 em 16/11/2026; 7443668
+  // só aparece como titular nos publicados e falharia aqui).
   const filtraTitularOuIndicado =
     ultimoFiltroAplicado && FILTROS_TITULAR_OU_INDICADO.includes(ultimoFiltroAplicado.filtro)
 
@@ -216,6 +220,10 @@ Then('o sistema exibe os registros dentro do período', () => {
 })
 
 // Busca sem resultados
+// O filtro de Nº SEI casa por trecho (icontains). O valor antigo
+// "9999.9999999-9" passou a existir em QA (designação com SEI
+// 9999.9999/9999999-9, nov/2026) — o cenário usa só zeros, que não casam
+// com nenhum SEI (0 resultados para "0000" em 16/11/2026).
 Then('o sistema exibe a tabela de atos administrativos sem resultados', () => {
   cy.wait(1500)
   atosAdministrativosPack.tabela.container().should('be.visible')

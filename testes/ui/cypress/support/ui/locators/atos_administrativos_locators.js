@@ -109,17 +109,21 @@ export const atosAdministrativosPack = {
   },
 
   tabela: {
+    // Escopado à tabela do antd: depois que o filtro "Período" é aberto, o
+    // calendário do RangePicker fica no DOM e também tem <table>/<tbody tr>
+    // (cada semana vira uma "linha" com texto tipo "1234567").
     container: () =>
-      cy.get('table', { timeout: 15000 }),
+      cy.get('.ant-table table', { timeout: 15000 }),
 
     // Exclui a linha fantasma de medição de colunas do Ant Design Table.
     linhas: () =>
-      cy.get('tbody tr', { timeout: 15000 }).not('.ant-table-measure-row'),
+      cy.get('.ant-table-tbody > tr', { timeout: 15000 }).not('.ant-table-measure-row'),
 
-    // Esta tela não usa o componente Empty padrão do Ant Design — estado
-    // vazio é texto customizado "Não há dados" dentro do tbody.
+    // Estado vazio é o Empty do antd (locale pt-BR). Mira a descrição: o SVG
+    // do Empty também tem <title>Não há dados.</title> (0x0, nunca "visível"),
+    // e um contains() solto no tbody casava com ele primeiro.
     estadoVazio: () =>
-      cy.get('tbody', { timeout: 15000 }).contains(/não há dados/i),
+      cy.get('.ant-table-tbody .ant-empty-description', { timeout: 15000 }).contains(/não há dados/i),
   },
 }
 

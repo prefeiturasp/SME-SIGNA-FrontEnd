@@ -95,12 +95,6 @@ When('seleciona uma cessação de forma aleatoria na listagem', () => {
   selecionarLinhaAleatoriaFiltrada('cessação', { tipo: 'Cessação' })
 })
 
-// Depende de já existir ao menos 1 registro "Apostila de Cessação" em QA —
-// base sem dado no momento, cenário fica pendente até haver massa de dado.
-When('seleciona uma apostila de cessação de forma aleatoria na listagem', () => {
-  selecionarLinhaAleatoriaFiltrada('apostila de cessação', { tipo: 'Apostila de Cessação' })
-})
-
 When('seleciona uma insubsistência de forma aleatoria na listagem', () => {
   selecionarLinhaAleatoriaFiltrada('insubsistência', { tipo: 'Insubsistência de Designação' })
 })
@@ -191,6 +185,17 @@ When('seleciona uma apostila ainda não anulada de forma aleatoria na listagem',
   selecionarLinhaPorMenu(
     'apostila ainda não anulada',
     { tipo: 'Apostila de Designação' },
+    (textos) => menuContem(textos, 'Anular Apostila'),
+    'com "Anular Apostila" no menu'
+  )
+})
+
+// Mesmo critério para "Apostila de Cessação" — base pequena em QA (2 registros
+// em 16/11/2026); anular uma delas tiraria a opção do menu na próxima execução.
+When('seleciona uma apostila de cessação ainda não anulada de forma aleatoria na listagem', () => {
+  selecionarLinhaPorMenu(
+    'apostila de cessação ainda não anulada',
+    { tipo: 'Apostila de Cessação' },
     (textos) => menuContem(textos, 'Anular Apostila'),
     'com "Anular Apostila" no menu'
   )

@@ -133,28 +133,23 @@ Funcionalidade: Pesquisa de Atos Administrativos
 
     Então os campos de filtro são limpos
 
-  # Bug conhecido: a combinação de filtros não funciona como "E" (AND) —
-  # nenhuma linha retornada satisfaz RF e Status ao mesmo tempo.
-  # CENÁRIO 11 — Busca combinada RF + Status                   [@skip]
-  @regressao @busca-combinada @skip
+  # CENÁRIO 11 — Busca combinada RF + Status (filtros somados com "E")
+  @regressao @busca-combinada
   Cenário: Buscar combinando Registro Funcional e Status
 
-    Quando preencho o filtro "Registro Funcional (RF)" com "7443668"
+    Quando preencho o filtro "Registro Funcional (RF)" com "7311559"
     E preencho o filtro "Status" com "Publicado"
     E clico no botão "Pesquisar"
 
-    Então o sistema exibe registros compatíveis com o filtro "Registro Funcional (RF)"
-    E a tabela apresenta resultado para "7443668"
+    Então o sistema exibe registros compatíveis com o filtro "Status"
+    E a tabela apresenta resultado para "Publicado"
+    E a tabela apresenta resultado para "7311559"
 
-  # Bug conhecido (2026-07-12, reconfirmado em 2026-07-20): o backend não
-  # retorna o estado vazio ("Não há dados") para um Nº SEI inexistente — a
-  # tabela continua populada com linhas que não correspondem à busca. Skip
-  # até correção no backend.
-  # CENÁRIO 12 — Nº SEI inexistente (tabela sem resultados)    [@skip]
-  @regressao @busca-sem-resultado @skip
+  # CENÁRIO 12 — Nº SEI inexistente (tabela sem resultados)
+  @regressao @busca-sem-resultado
   Cenário: Pesquisar com Nº SEI inexistente exibe tabela sem resultados
 
-    Quando preencho o filtro "Nº SEI" com "9999.9999999-9"
+    Quando preencho o filtro "Nº SEI" com "0000.0000000-0"
     E clico no botão "Pesquisar"
 
     Então o sistema exibe a tabela de atos administrativos sem resultados

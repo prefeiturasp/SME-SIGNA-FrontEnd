@@ -85,12 +85,6 @@ rm -rf node_modules
 npm install
 ```
 
-### Erro de Permissão (Linux/Mac)
-```bash
-# Torne o script executável
-chmod +x run-tests.sh
-```
-
 ### Cypress não abre
 ```bash
 # Limpe o cache do Cypress

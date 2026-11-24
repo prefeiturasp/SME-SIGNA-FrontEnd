@@ -12,7 +12,7 @@ Funcionalidade: Criação de atos administrativos
     E está na página "Atos Administrativos"
 
   # CENÁRIO 1 — Nova Designação (via menu "Novo ato")
-  @atos @nova_designacao @critico @smoke @skip
+  @atos @nova_designacao @critico @smoke
   Cenário: Iniciar nova designação através de Atos Administrativos
 
     Então valida a existencia do titulo "Atos administrativos"
@@ -55,7 +55,7 @@ Funcionalidade: Criação de atos administrativos
     E deve visualizar o texto "Unidade proponente"
     E deve visualizar o texto "Código Estrutura hierárquica"
     E deve visualizar o texto "Funcionários da unidade"
-    Quando seleciona o cargo "ASSISTENTE DE DIRETOR DE ESCOLA" no painel da unidade
+    Quando seleciona o cargo "Coordenador Pedagógico" no painel da unidade
     Então deve visualizar o texto "Qtd. Turmas"
     E deve visualizar o texto "Cargo sobreposto"
     E deve visualizar o texto "Módulos"
@@ -95,7 +95,9 @@ Funcionalidade: Criação de atos administrativos
     E seleciona a opção "Atos administrativos" no menu lateral
     Então o sistema direciona para a tela "Atos administrativos"
 
-  # CENÁRIO 2 — Nova Cessação (via menu "Novo ato") [ATIVO]
+  # CENÁRIO 2 — Nova Cessação (via menu "Novo ato") [BLOQUEADO]
+  # @skip: o modelo de portaria ativo de cessação em QA não tem o texto
+  # "PORTARIA" (16/11/2026). Reativar quando houver modelo padrão válido.
   @atos @nova_cessacao @critico @smoke @skip
   Cenário: Iniciar nova cessação através de Atos Administrativos
 
@@ -187,7 +189,7 @@ Funcionalidade: Criação de atos administrativos
     Então o sistema direciona para a tela "Atos administrativos"
 
   # CENÁRIO 3 — Nova Insubsistência (via menu "Novo ato") [ATIVO]
-  @atos @nova_insubsistencia @critico @smoke @skip
+  @atos @nova_insubsistencia @critico @smoke
   Cenário: Iniciar nova insubsistência através de Atos Administrativos
 
     Então valida a existencia do titulo "Atos administrativos"
@@ -258,7 +260,9 @@ Funcionalidade: Criação de atos administrativos
     E seleciona a opção "Atos administrativos" no menu lateral
     Então o sistema direciona para a tela "Atos administrativos"
 
-  # CENÁRIO 4 — Nova Apostila (via menu "Novo ato") [ATIVO]
+  # CENÁRIO 4 — Nova Apostila (via menu "Novo ato") [BLOQUEADO]
+  # @skip: a tela de Apostila trocou as abas por seções em accordion
+  # (16/11/2026). Reativar após reescrever os passos da tela.
   @atos @nova_apostila @critico @smoke @skip
   Cenário: Iniciar nova apostila através de Atos Administrativos
 
@@ -334,7 +338,9 @@ Funcionalidade: Criação de atos administrativos
     E seleciona a opção "Atos administrativos" no menu lateral
     Então o sistema direciona para a tela "Atos administrativos"
 
-  # CENÁRIO 5 — Anular Apostila (via menu "Novo ato") [ATIVO]
+  # CENÁRIO 5 — Anular Apostila (via menu "Novo ato") [BLOQUEADO]
+  # @skip: o modelo de portaria ativo de anulação de apostila em QA não tem o
+  # texto "PORTARIA" (16/11/2026). Reativar quando houver modelo padrão válido.
   @atos @anular_apostila @critico @smoke @skip
   Cenário: Iniciar anulação de apostila através de Atos Administrativos
 
@@ -353,7 +359,7 @@ Funcionalidade: Criação de atos administrativos
     Então o sistema exibe o modal "Nova anulação de apostila"
     E valida a existência do título "Nova anulação de apostila"
     E valida a existência do campo "Portaria"
-    Quando preenche o campo "Portaria" com "7890123"
+    Quando preenche o campo "Portaria" com "5791346"
     E seleciona o ano "2026" no campo de busca
     E clica em "Buscar"
     E valida se a portaria possui apostila vinculada para anular

@@ -116,6 +116,9 @@ Cypress.Commands.add('aguardarCarregamento', () => {
  * @param {string} nome - Nome do screenshot
  */
 Cypress.Commands.add('capturarTela', (nome) => {
+  // No Jenkins (CI) não gera evidência — só localmente.
+  if (Cypress.env('CI')) return;
+
   const timestamp = new Date().getTime();
   cy.screenshot(`${nome}-${timestamp}`);
 });

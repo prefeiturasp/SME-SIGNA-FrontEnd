@@ -18,8 +18,7 @@ Funcionalidade: API SIGNA - Unidade
     Dado que estou autenticado na API do SIGNA
 
   # GET /unidade/?codigo_ue= — smoke
-  # @skip: /designacao/unidade responde 400 para a UE (instabilidade do EOL hom, 10/11/2026).
-  @smoke @dados_unidade @skip
+  @smoke @dados_unidade
   Cenário: Buscar dados de uma unidade por código UE conhecido
     Quando eu busco os dados da unidade pelo código UE conhecido
     Então o status code da resposta do SIGNA deve ser 200

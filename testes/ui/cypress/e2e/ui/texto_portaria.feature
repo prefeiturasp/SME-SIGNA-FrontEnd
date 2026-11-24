@@ -19,7 +19,7 @@ Funcionalidade: Cadastro de texto de portaria
     Então o sistema direciona para a tela de cadastro de texto de portaria
 
     Quando seleciona o tipo de portaria "Designação"
-    E seleciona uma opção aleatória no campo "Status" do cadastro de texto de portaria
+    E seleciona a opção "Inativo" no campo "Status" do cadastro de texto de portaria
     E preenche o campo "Nome do Modelo" do cadastro de texto de portaria com um nome único de automação para "Designação"
     E seleciona uma opção aleatória no campo "Tipo de cargo" do cadastro de texto de portaria
     E preenche o campo "Observações" do cadastro de texto de portaria com "QA obs 01"
@@ -40,7 +40,7 @@ Funcionalidade: Cadastro de texto de portaria
     Então o sistema direciona para a tela de cadastro de texto de portaria
 
     Quando seleciona o tipo de portaria "Cessação"
-    E seleciona uma opção aleatória no campo "Status" do cadastro de texto de portaria
+    E seleciona a opção "Inativo" no campo "Status" do cadastro de texto de portaria
     E preenche o campo "Nome do Modelo" do cadastro de texto de portaria com um nome único de automação para "Cessação"
     E seleciona uma opção aleatória no campo "Tipo de cargo" do cadastro de texto de portaria
     E preenche o campo "Observações" do cadastro de texto de portaria com "QA obs 02"
@@ -60,7 +60,7 @@ Funcionalidade: Cadastro de texto de portaria
     Então o sistema direciona para a tela de cadastro de texto de portaria
 
     Quando seleciona o tipo de portaria "Insubsistência de Designação"
-    E seleciona uma opção aleatória no campo "Status" do cadastro de texto de portaria
+    E seleciona a opção "Inativo" no campo "Status" do cadastro de texto de portaria
     E preenche o campo "Nome do Modelo" do cadastro de texto de portaria com um nome único de automação para "Insubsistência de Designação"
     E seleciona uma opção aleatória no campo "Tipo de cargo" do cadastro de texto de portaria
     E preenche o campo "Observações" do cadastro de texto de portaria com "QA obs 03"
@@ -80,7 +80,7 @@ Funcionalidade: Cadastro de texto de portaria
     Então o sistema direciona para a tela de cadastro de texto de portaria
 
     Quando seleciona o tipo de portaria "Insubsistência de Cessação"
-    E seleciona uma opção aleatória no campo "Status" do cadastro de texto de portaria
+    E seleciona a opção "Inativo" no campo "Status" do cadastro de texto de portaria
     E preenche o campo "Nome do Modelo" do cadastro de texto de portaria com um nome único de automação para "Insubsistência de Cessação"
     E seleciona uma opção aleatória no campo "Tipo de cargo" do cadastro de texto de portaria
     E preenche o campo "Observações" do cadastro de texto de portaria com "QA obs 04"
@@ -100,7 +100,7 @@ Funcionalidade: Cadastro de texto de portaria
     Então o sistema direciona para a tela de cadastro de texto de portaria
 
     Quando seleciona o tipo de portaria "Apostila de Designação"
-    E seleciona uma opção aleatória no campo "Status" do cadastro de texto de portaria
+    E seleciona a opção "Inativo" no campo "Status" do cadastro de texto de portaria
     E preenche o campo "Nome do Modelo" do cadastro de texto de portaria com um nome único de automação para "Apostila de Designação"
     E seleciona uma opção aleatória no campo "Tipo de cargo" do cadastro de texto de portaria
     E preenche o campo "Observações" do cadastro de texto de portaria com "QA obs 05"
@@ -120,7 +120,7 @@ Funcionalidade: Cadastro de texto de portaria
     Então o sistema direciona para a tela de cadastro de texto de portaria
 
     Quando seleciona o tipo de portaria "Apostila de Cessação"
-    E seleciona uma opção aleatória no campo "Status" do cadastro de texto de portaria
+    E seleciona a opção "Inativo" no campo "Status" do cadastro de texto de portaria
     E preenche o campo "Nome do Modelo" do cadastro de texto de portaria com um nome único de automação para "Apostila de Cessação"
     E seleciona uma opção aleatória no campo "Tipo de cargo" do cadastro de texto de portaria
     E preenche o campo "Observações" do cadastro de texto de portaria com "QA obs 06"
@@ -140,7 +140,7 @@ Funcionalidade: Cadastro de texto de portaria
     Então o sistema direciona para a tela de cadastro de texto de portaria
 
     Quando seleciona o tipo de portaria "Anulação de Apostila"
-    E seleciona uma opção aleatória no campo "Status" do cadastro de texto de portaria
+    E seleciona a opção "Inativo" no campo "Status" do cadastro de texto de portaria
     E preenche o campo "Nome do Modelo" do cadastro de texto de portaria com um nome único de automação para "Anulação de Apostila"
     E seleciona uma opção aleatória no campo "Tipo de cargo" do cadastro de texto de portaria
     E preenche o campo "Observações" do cadastro de texto de portaria com "QA obs 07"
@@ -160,7 +160,7 @@ Funcionalidade: Cadastro de texto de portaria
     Então o sistema direciona para a tela de cadastro de texto de portaria
 
     Quando seleciona o tipo de portaria "Tornar sem efeito"
-    E seleciona uma opção aleatória no campo "Status" do cadastro de texto de portaria
+    E seleciona a opção "Inativo" no campo "Status" do cadastro de texto de portaria
     E preenche o campo "Nome do Modelo" do cadastro de texto de portaria com um nome único de automação para "Tornar sem efeito"
     E seleciona uma opção aleatória no campo "Tipo de cargo" do cadastro de texto de portaria
     E preenche o campo "Observações" do cadastro de texto de portaria com "QA obs 08"
@@ -218,7 +218,7 @@ Funcionalidade: Cadastro de texto de portaria
     Então o sistema direciona para a tela de cadastro de texto de portaria
 
     Quando seleciona o tipo de portaria "Designação"
-    E seleciona uma opção aleatória no campo "Status" do cadastro de texto de portaria
+    E seleciona a opção "Inativo" no campo "Status" do cadastro de texto de portaria
     E preenche o campo "Nome do Modelo" do cadastro de texto de portaria com um nome único de automação para "Designação"
     E seleciona uma opção aleatória no campo "Tipo de cargo" do cadastro de texto de portaria
     E seleciona as variáveis "Portaria, Nº SEI, Cargo a ser ocupado" no texto da portaria

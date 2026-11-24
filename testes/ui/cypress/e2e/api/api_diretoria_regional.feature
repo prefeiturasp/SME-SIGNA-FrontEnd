@@ -35,8 +35,7 @@ Funcionalidade: API EOL - DiretoriaRegionalEducacao
 
   # TESTES POSITIVOS — LISTAGEM E ESTRUTURA
 
-  # @skip: EOL hom respondeu 503 na listagem de DREs (execução de 10/11/2026).
-  @smoke @listagem_dres @skip
+  @smoke @listagem_dres
   Cenário: Listar todas as DREs disponíveis
     Quando eu faço uma requisição GET para "/api/DREs"
     Então o status code da resposta deve ser 200

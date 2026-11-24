@@ -10,6 +10,10 @@ dashboard.html antigo) e mostra o PR do GitHub associado a branch atual via
 API REST publica (sem token) — ambos opcionais, sem quebrar a geracao se
 falharem.
 
+Botao "Ver ultima PR": alterna a tela inteira (resumo + cards) para o estado
+em que o PR anterior terminou — a ultima versao commitada do dashboard.html
+vinda de outro PR (git log + API publica do GitHub). Nao muda ao regerar.
+
 Uso:
     python scripts/gerar_dashboard_html.py
 
@@ -27,9 +31,10 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 
-VERSAO_SCRIPT = "1.3.0"
+VERSAO_SCRIPT = "1.4.0"
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 JSONS_DIR = BASE_DIR / "cypress" / "reports" / "mochawesome" / ".jsons"
@@ -185,7 +190,35 @@ def _sistema(spec_relativo: str) -> str:
     return "API" if spec_relativo.startswith("api/") else "UI"
 
 
-def carregar_features() -> list[Feature]:
+@lru_cache(maxsize=1)
+def _relatorios_brutos() -> tuple:
+    """(inicio, spec_relativo, nome_feature, cenarios) de cada spec de cada
+    relatorio do .jsons. Lido uma vez so: o comparativo "Antes x Depois"
+    reconstroi o estado de datas passadas a partir desta mesma lista."""
+    itens = []
+    for path in sorted(JSONS_DIR.glob("*.json")):
+        dados = json.loads(path.read_text(encoding="utf-8"))
+        inicio = datetime.fromisoformat(dados["stats"]["start"].replace("Z", "+00:00"))
+
+        for resultado in dados.get("results", []):
+            spec_relativo = _spec_relativo(resultado.get("file", ""))
+            if not spec_relativo:
+                continue
+            cenarios = _flatten_testes(resultado)
+            if not cenarios:
+                continue  # spec sem cenarios (ex.: stub) nao entra no dashboard
+            suite_raiz = resultado.get("suites", [{}])[0] if resultado.get("suites") else {}
+            itens.append((inicio, spec_relativo, _nome_feature(suite_raiz, Path(spec_relativo).stem), cenarios))
+    return tuple(itens)
+
+
+def carregar_features(ate: datetime | None = None, historico: bool = False) -> list[Feature]:
+    """Execucao mais recente de cada spec.
+
+    ate: ignora relatorios iniciados depois desta data (estado do passado).
+    historico: desliga os filtros de spec ativo/@skip abaixo — usado so para
+    reconstruir quais cenarios falhavam numa data antiga, como estavam.
+    """
     mais_recentes: dict[str, Feature] = {}
 
     # O .jsons acumula relatorios de todas as execucoes. Sem estes filtros o
@@ -196,36 +229,29 @@ def carregar_features() -> list[Feature]:
     #   (ex.: falha de 10/11) E da lista de pendentes — contado duas vezes.
     #   Feature com todos os cenarios @skip nem roda (filterSpecs), entao o
     #   relatorio antigo nunca era substituido.
-    specs_ativos = {_spec_relativo_do_path(p) for p in _specs_ativos()}
+    specs_ativos = None if historico else {_spec_relativo_do_path(p) for p in _specs_ativos()}
     titulos_skip: dict[str, set[str]] = {}
-    for p in carregar_pendentes():
-        titulos_skip.setdefault(p.spec_relativo, set()).add(p.titulo)
+    if not historico:
+        for p in carregar_pendentes():
+            titulos_skip.setdefault(p.spec_relativo, set()).add(p.titulo)
 
-    for path in sorted(JSONS_DIR.glob("*.json")):
-        dados = json.loads(path.read_text(encoding="utf-8"))
-        inicio = datetime.fromisoformat(dados["stats"]["start"].replace("Z", "+00:00"))
+    for inicio, spec_relativo, nome, cenarios in _relatorios_brutos():
+        if specs_ativos is not None and spec_relativo not in specs_ativos:
+            continue
+        if ate and inicio > ate:
+            continue
 
-        for resultado in dados.get("results", []):
-            spec_relativo = _spec_relativo(resultado.get("file", ""))
-            if not spec_relativo or spec_relativo not in specs_ativos:
-                continue
+        existente = mais_recentes.get(spec_relativo)
+        if existente and existente.executado_em >= inicio:
+            continue  # ja temos uma execucao mais nova deste spec
 
-            existente = mais_recentes.get(spec_relativo)
-            if existente and existente.executado_em >= inicio:
-                continue  # ja temos uma execucao mais nova deste spec
-
-            suite_raiz = resultado.get("suites", [{}])[0] if resultado.get("suites") else {}
-            cenarios = _flatten_testes(resultado)
-            if not cenarios:
-                continue  # spec sem cenarios (ex.: stub) nao entra no dashboard
-
-            mais_recentes[spec_relativo] = Feature(
-                spec_relativo=spec_relativo,
-                sistema=_sistema(spec_relativo),
-                nome=_nome_feature(suite_raiz, Path(spec_relativo).stem),
-                executado_em=inicio,
-                cenarios=cenarios,
-            )
+        mais_recentes[spec_relativo] = Feature(
+            spec_relativo=spec_relativo,
+            sistema=_sistema(spec_relativo),
+            nome=nome,
+            executado_em=inicio,
+            cenarios=list(cenarios),
+        )
 
     for feature in mais_recentes.values():
         skip = titulos_skip.get(feature.spec_relativo, set())
@@ -504,7 +530,7 @@ def _evidencias_html(feature: Feature) -> str:
     )
 
 
-def _feature_card(feature: Feature, indice: int, anterior_features: dict) -> str:
+def _feature_card(feature: Feature, indice: int, anterior_features: dict, com_evidencias: bool = True) -> str:
     estados_presentes = {c.estado for c in feature.cenarios}
     if feature.pendentes:
         estados_presentes.add("pending")
@@ -530,8 +556,7 @@ def _feature_card(feature: Feature, indice: int, anterior_features: dict) -> str
       </header>
       <div class="card-body" id="body-{indice}">
         <ul class="lista-cenarios">{_cenarios_html(feature)}</ul>
-        <h4>Evidencias</h4>
-        {_evidencias_html(feature)}
+        {"<h4>Evidencias</h4>" + _evidencias_html(feature) if com_evidencias else ""}
       </div>
     </article>'''
 
@@ -542,7 +567,10 @@ def _ler_snapshot_anterior() -> dict | None:
     versao antiga do script, ou arquivo corrompido)."""
     if not OUTPUT_PATH.is_file():
         return None
-    conteudo = OUTPUT_PATH.read_text(encoding="utf-8")
+    return _extrair_snapshot(OUTPUT_PATH.read_text(encoding="utf-8"))
+
+
+def _extrair_snapshot(conteudo: str) -> dict | None:
     match = re.search(
         r'<script type="application/json" id="dashboard-snapshot">(.*?)</script>',
         conteudo,
@@ -575,7 +603,10 @@ def _resumo_comparavel(snapshot: dict) -> dict:
         "gerado_em": snapshot.get("gerado_em"),
         "total_cenarios": snapshot.get("total_cenarios"),
         "pct_geral": snapshot.get("pct_geral"),
-        "features": snapshot.get("features", {}),
+        "features": {
+            spec: {k: v for k, v in f.items() if k in ("passou", "falhou", "total", "pct")}
+            for spec, f in snapshot.get("features", {}).items()
+        },
     }
 
 
@@ -589,6 +620,7 @@ def _montar_snapshot(
     gerado_em: str,
     fonte_hash: str,
     baseline: dict | None,
+    prs_por_commit: dict,
 ) -> dict:
     return {
         "gerado_em": gerado_em,
@@ -603,11 +635,22 @@ def _montar_snapshot(
                 "falhou": f.falhou,
                 "total": f.total,
                 "pct": round(f.pct_sucesso, 1),
+                # Nome e cenarios [titulo, estado, duracao_ms, erro]: o botao
+                # "Ver ultima PR" de dashboards futuros remonta os cards a
+                # partir daqui, sem depender do .jsons local.
+                "nome": f.nome,
+                "cenarios": [
+                    [c.titulo, c.estado, c.duracao_ms, (c.erro or "")[:300] or None]
+                    for c in f.cenarios
+                ],
             }
             for f in features
         },
         "fonte_hash": fonte_hash,
         "baseline": baseline,
+        # Cache commit -> PR do "Antes x Depois" (evita reconsultar a API do
+        # GitHub a cada geracao).
+        "prs_por_commit": prs_por_commit,
         "versao_script": VERSAO_SCRIPT,
     }
 
@@ -680,6 +723,115 @@ def _pr_conteudo_html(info: dict | None) -> str:
     )
 
 
+# ---------------------------------------------------------------------------
+# Botao "Ver ultima PR" — estado do dashboard no fim do PR anterior
+# ---------------------------------------------------------------------------
+CAMINHO_DASHBOARD_GIT = "cypress/reports/mochawesome/dashboard.html"
+
+
+def _pr_do_commit(owner_repo: str | None, sha: str, cache: dict) -> dict | None:
+    """PR que trouxe o commit (API publica do GitHub, sem token). O commit
+    aparece em todo PR que o contem depois (ex.: o seguinte da mesma branch);
+    o de menor numero e o que o introduziu."""
+    if sha in cache:
+        return cache[sha]
+    if not owner_repo:
+        return None
+    pulls = _api_github(f"/repos/{owner_repo}/commits/{sha}/pulls")
+    if not isinstance(pulls, list) or not pulls:
+        return None  # sem cache: tenta de novo na proxima geracao
+    pr = min(pulls, key=lambda p: p.get("number") or 0)
+    info = {"number": pr.get("number"), "title": pr.get("title"), "url": pr.get("html_url")}
+    cache[sha] = info
+    return info
+
+
+def _data_snapshot(snapshot: dict) -> datetime | None:
+    try:
+        return datetime.strptime(snapshot.get("gerado_em") or "", "%d/%m/%Y %H:%M").astimezone()
+    except ValueError:
+        return None
+
+
+# Branches para onde os PRs da suite sao mesclados. Commit que ja esta numa
+# delas pertence a um PR concluido; o que so existe na branch de trabalho e
+# do PR em andamento.
+BRANCHES_BASE = ("origin/test", "origin/master")
+
+
+def _ja_mesclado(sha: str) -> bool:
+    for base in BRANCHES_BASE:
+        try:
+            resultado = subprocess.run(
+                ["git", "merge-base", "--is-ancestor", sha, base],
+                cwd=BASE_DIR, capture_output=True, timeout=5,
+            )
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            return False
+        if resultado.returncode == 0:
+            return True
+    return False
+
+
+def carregar_ultima_pr(owner_repo: str | None, cache_prs: dict) -> dict | None:
+    """Ultima versao commitada do dashboard.html que ja foi mesclada na
+    branch base — o estado em que o PR anterior terminou.
+
+    Decidido so pelo git (sem depender da API do GitHub, cujo limite sem
+    token e 60 req/h): nao muda ao rodar a suite e regerar o dashboard varias
+    vezes, e avanca sozinho quando o PR atual for mesclado (depois de um
+    git fetch). A API so da o numero do PR pro tooltip — opcional.
+    Falha silenciosa (sem git): None, e o botao some."""
+    log = _git_saida("log", "--format=%H %h", "--", CAMINHO_DASHBOARD_GIT)
+    for linha in (log or "").splitlines():
+        partes = linha.split()
+        if len(partes) != 2:
+            continue
+        sha, curto = partes
+        if not _ja_mesclado(sha):
+            continue  # commit do PR em andamento
+        snapshot = _extrair_snapshot(_git_saida("show", f"{sha}:./{CAMINHO_DASHBOARD_GIT}") or "")
+        if not snapshot or not snapshot.get("features"):
+            return None  # dashboard antigo, de antes do snapshot existir
+        return {"sha": sha, "curto": curto, "pr": _pr_do_commit(owner_repo, sha, cache_prs), "snapshot": snapshot}
+    return None
+
+
+def features_da_ultima_pr(marco: dict) -> list[Feature] | None:
+    """Features (com cenarios) do dashboard da ultima PR.
+
+    Snapshots a partir da v1.4.0 gravam os cenarios de cada spec. Os mais
+    antigos so tem contagens — reconstroi pelo .jsons local (relatorio mais
+    recente de cada spec ate a data do snapshot) e so aceita se bater com as
+    contagens gravadas; senao None (sem botao, em vez de mostrar dado errado)."""
+    snapshot = marco["snapshot"]
+    gravadas = snapshot.get("features") or {}
+
+    if all("cenarios" in f for f in gravadas.values()):
+        features = [
+            Feature(
+                spec_relativo=spec,
+                sistema=_sistema(spec),
+                nome=f.get("nome") or Path(spec).stem,
+                executado_em=_data_snapshot(snapshot) or datetime.now().astimezone(),
+                cenarios=[Cenario(t, e, duracao_ms=d or 0, erro=erro) for t, e, d, erro in f["cenarios"]],
+            )
+            for spec, f in gravadas.items()
+        ]
+        return sorted(features, key=lambda f: (f.sistema, f.nome))
+
+    ate = _data_snapshot(snapshot)
+    if not ate:
+        return None
+    features = [f for f in carregar_features(ate=ate, historico=True) if f.spec_relativo in gravadas]
+    confere = len(features) == len(gravadas) and all(
+        gravadas[f.spec_relativo].get("total") == f.total
+        and gravadas[f.spec_relativo].get("falhou") == f.falhou
+        for f in features
+    )
+    return features if confere else None
+
+
 CSS = """
 :root{color-scheme:dark light}
 *{box-sizing:border-box}
@@ -750,6 +902,7 @@ main{padding:0 32px 48px}
 .busca-wrap::before{content:"🔍";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:12px;opacity:.6;pointer-events:none}
 .sem-resultado{color:#777;font-size:14px;padding:24px 0;text-align:center;font-style:italic}
 .rodape{padding:20px 32px 32px;color:#666;font-size:11px}
+.modo-antes .comparacao,.modo-antes .delta{visibility:hidden}
 @media (prefers-color-scheme: light){
   body{background:#f5f5f5;color:#222}
   header.topo,.stat,.card,.filtros button,.filtros select,.busca-wrap input,.pr-info,.pr-refresh,.comparacao{background:#fff;border-color:#ddd}
@@ -772,7 +925,7 @@ function toggle(i){
 
 function filtrar(sistema){
   filtroSistema = sistema;
-  document.querySelectorAll('.filtros button').forEach(function(b){
+  document.querySelectorAll('.filtros button[data-filtro]').forEach(function(b){
     b.classList.toggle('ativo', b.dataset.filtro === sistema);
   });
   aplicarFiltros();
@@ -805,9 +958,24 @@ function buscarFeature(texto){
   aplicarFiltros();
 }
 
+// Botao Atual/Ultima PR: alterna entre a visao atual e a do fim da PR
+// anterior (as duas ja vem prontas no HTML). O rotulo mostra a visao que
+// esta NA TELA. Filtros ativos continuam valendo.
+function alternarVisao(){
+  var antes = document.body.classList.toggle('modo-antes');
+  document.querySelectorAll('.visao').forEach(function(v){
+    v.hidden = (v.dataset.visao === 'antes') !== antes;
+  });
+  var btn = document.getElementById('btn-visao');
+  btn.textContent = antes ? btn.dataset.rotuloAntes : btn.dataset.rotuloAtual;
+  btn.classList.toggle('ativo', antes);
+  aplicarFiltros();
+}
+
 function aplicarFiltros(){
   var algumVisivel = false;
-  document.querySelectorAll('.card').forEach(function(card){
+  // So os cards da visao visivel (atual ou ultima PR) contam pro filtro.
+  document.querySelectorAll('main .visao:not([hidden]) .card').forEach(function(card){
     var tagOk = filtroSistema === 'todos' || card.querySelector('.tag').textContent === filtroSistema;
     var estados = (card.dataset.estados || '').split(',');
     var statusOk = filtroStatus === 'todos' || estados.indexOf(filtroStatus) !== -1;
@@ -919,6 +1087,38 @@ def _js_assinatura(titulo: str) -> str:
 """
 
 
+def _resumo_html(features: list[Feature], pendentes_skip: list[CenarioPendente]) -> str:
+    """Donuts + cards de totais — usado pela visao atual e pela da ultima PR."""
+    ui = [f for f in features if f.sistema == "UI"]
+    api = [f for f in features if f.sistema == "API"]
+    total_cenarios = sum(f.total for f in features)
+    total_passou = sum(f.passou for f in features)
+    total_falhou = sum(f.falhou for f in features)
+    total_pendente = sum(f.pendente for f in features)
+    total_duracao_ms = sum(f.duracao_ms for f in features)
+    total_pendentes_skip = len(pendentes_skip)
+    ui_pendentes_skip = sum(1 for p in pendentes_skip if _sistema(p.spec_relativo) == "UI")
+    api_pendentes_skip = total_pendentes_skip - ui_pendentes_skip
+    total_com_pendentes = total_cenarios + total_pendentes_skip
+    pct_geral = (total_passou / total_com_pendentes * 100) if total_com_pendentes else 0
+
+    return f'''<section class="resumo">
+  <div class="donuts">
+    <div class="donut-wrap">{_donut_svg(total_passou, total_falhou, total_pendente + total_pendentes_skip)}<span>Geral</span></div>
+    <div class="donut-wrap">{_donut_svg(sum(f.passou for f in ui), sum(f.falhou for f in ui), sum(f.pendente for f in ui) + ui_pendentes_skip)}<span>UI</span></div>
+    <div class="donut-wrap">{_donut_svg(sum(f.passou for f in api), sum(f.falhou for f in api), sum(f.pendente for f in api) + api_pendentes_skip)}<span>API</span></div>
+  </div>
+  <div class="resumo-cards">
+    <div class="stat"><div class="valor">{pct_geral:.0f}%</div><div class="rotulo">Sucesso geral</div></div>
+    <div class="stat"><div class="valor">{total_cenarios}</div><div class="rotulo">Cenarios executados</div></div>
+    <div class="stat stat-clicavel" data-status="passed" onclick="filtrarStatus('passed')"><div class="valor">{total_passou}</div><div class="rotulo">Passaram</div></div>
+    <div class="stat stat-clicavel" data-status="failed" onclick="filtrarStatus('failed')"><div class="valor">{total_falhou}</div><div class="rotulo">Falharam</div></div>
+    <div class="stat stat-clicavel stat-pendente" data-status="pending" onclick="filtrarStatus('pending')" title="Cenários tagueados @skip — não entram na execução, mas aparecem nos cards das features abaixo"><div class="valor">{total_pendentes_skip}</div><div class="rotulo">Pendentes</div></div>
+    <div class="stat"><div class="valor">{_formatar_duracao(total_duracao_ms)}</div><div class="rotulo">Tempo total</div></div>
+  </div>
+</section>'''
+
+
 def montar_html(features: list[Feature]) -> str:
     config = carregar_config()
     titulo = config["titulo"]
@@ -927,9 +1127,8 @@ def montar_html(features: list[Feature]) -> str:
     total_passou = sum(f.passou for f in features)
     total_falhou = sum(f.falhou for f in features)
     total_pendente = sum(f.pendente for f in features)
-    total_duracao_ms = sum(f.duracao_ms for f in features)
 
-    ui = [f for f in features if f.sistema == "UI"]
+    ui =[f for f in features if f.sistema == "UI"]
     api = [f for f in features if f.sistema == "API"]
 
     # Cenarios @skip contam no denominador do "% de sucesso" (geral, por
@@ -938,8 +1137,6 @@ def montar_html(features: list[Feature]) -> str:
     # sucesso, escondendo a divida de testes que ainda nao rodam.
     pendentes_skip = carregar_pendentes() if config.get("contar_skip_como_pendente") else []
     total_pendentes_skip = len(pendentes_skip)
-    ui_pendentes_skip = sum(1 for p in pendentes_skip if _sistema(p.spec_relativo) == "UI")
-    api_pendentes_skip = sum(1 for p in pendentes_skip if _sistema(p.spec_relativo) == "API")
     pendentes_por_spec: dict[str, list[CenarioPendente]] = {}
     for p in pendentes_skip:
         pendentes_por_spec.setdefault(p.spec_relativo, []).append(p)
@@ -965,19 +1162,44 @@ def montar_html(features: list[Feature]) -> str:
     cards_html = "\n".join(_feature_card(f, i, baseline_features) for i, f in enumerate(features))
     gerado_em = datetime.now().strftime("%d/%m/%Y %H:%M")
 
+    owner_repo = _owner_repo_github()
+    branch = _git_saida("branch", "--show-current")
+    info_pr = obter_info_pr(owner_repo, branch)
+
+    prs_por_commit = dict((anterior or {}).get("prs_por_commit") or {})
+    ultima_pr = carregar_ultima_pr(owner_repo, prs_por_commit)
+    features_antes = features_da_ultima_pr(ultima_pr) if ultima_pr else None
+
     snapshot_atual = _montar_snapshot(
         features, total_cenarios, total_passou, total_falhou, total_pendente, pct_geral, gerado_em,
-        fonte_hash=hash_atual, baseline=baseline,
+        fonte_hash=hash_atual, baseline=baseline, prs_por_commit=prs_por_commit,
     )
+
+    # Visao "ultima PR": mesmo layout (resumo + cards), escondida ate o
+    # clique no botao. Indices dos cards a partir de 1000 pra nao colidir
+    # com os ids feature-N/body-N da visao atual.
+    resumo_antes_html = cards_antes_html = botao_visao_html = ""
+    if features_antes:
+        numero_antes = (ultima_pr["pr"] or {}).get("number")
+        origem_antes = f"da PR #{numero_antes}" if numero_antes else f"do commit {ultima_pr['curto']}"
+        resumo_antes_html = _resumo_html(features_antes, [])
+        cards_antes_html = "\n".join(
+            _feature_card(f, 1000 + i, {}, com_evidencias=False) for i, f in enumerate(features_antes)
+        )
+        gerado_antes = html.escape(ultima_pr["snapshot"].get("gerado_em") or "?")
+        botao_visao_html = (
+            f'<button id="btn-visao" onclick="alternarVisao()" '
+            f'data-rotulo-antes="↻ Última PR" data-rotulo-atual="↻ Atual" '
+            f'title="Alterna entre o resultado atual e o {html.escape(origem_antes)} (gerado em {gerado_antes})">'
+            f"↻ Atual</button>"
+        )
     # </script> dentro do json quebraria a tag em volta — escapa por seguranca
     # (titulos de feature/PR nao deveriam ter isso, mas nao custa garantir).
     snapshot_json = json.dumps(snapshot_atual, ensure_ascii=False).replace("</", "<\\/")
 
     delta_resumo_html = _delta_resumo_html(snapshot_atual, baseline)
 
-    owner_repo = _owner_repo_github()
-    branch = _git_saida("branch", "--show-current")
-    pr_conteudo = _pr_conteudo_html(obter_info_pr(owner_repo, branch))
+    pr_conteudo = _pr_conteudo_html(info_pr)
     # </script> dentro de um valor JSON quebraria o <script> em volta — escapa
     # a barra por seguranca (nomes de repo/branch nunca deveriam ter isso).
     pr_owner_repo_js = json.dumps(owner_repo).replace("</", "<\\/")
@@ -1005,21 +1227,12 @@ def montar_html(features: list[Feature]) -> str:
   {pr_html}
 </header>
 
-<section class="resumo">
-  <div class="donuts">
-    <div class="donut-wrap">{_donut_svg(total_passou, total_falhou, total_pendente + total_pendentes_skip)}<span>Geral</span></div>
-    <div class="donut-wrap">{_donut_svg(sum(f.passou for f in ui), sum(f.falhou for f in ui), sum(f.pendente for f in ui) + ui_pendentes_skip)}<span>UI</span></div>
-    <div class="donut-wrap">{_donut_svg(sum(f.passou for f in api), sum(f.falhou for f in api), sum(f.pendente for f in api) + api_pendentes_skip)}<span>API</span></div>
-  </div>
-  <div class="resumo-cards">
-    <div class="stat"><div class="valor">{pct_geral:.0f}%</div><div class="rotulo">Sucesso geral</div></div>
-    <div class="stat"><div class="valor">{total_cenarios}</div><div class="rotulo">Cenarios executados</div></div>
-    <div class="stat stat-clicavel" data-status="passed" onclick="filtrarStatus('passed')"><div class="valor">{total_passou}</div><div class="rotulo">Passaram</div></div>
-    <div class="stat stat-clicavel" data-status="failed" onclick="filtrarStatus('failed')"><div class="valor">{total_falhou}</div><div class="rotulo">Falharam</div></div>
-    <div class="stat stat-clicavel stat-pendente" data-status="pending" onclick="filtrarStatus('pending')" title="Cenários tagueados @skip — não entram na execução, mas aparecem nos cards das features abaixo"><div class="valor">{total_pendentes_skip}</div><div class="rotulo">Pendentes</div></div>
-    <div class="stat"><div class="valor">{_formatar_duracao(total_duracao_ms)}</div><div class="rotulo">Tempo total</div></div>
-  </div>
-</section>
+<div class="visao" data-visao="atual">
+{_resumo_html(features, pendentes_skip)}
+</div>
+<div class="visao" data-visao="antes" hidden>
+{resumo_antes_html}
+</div>
 
 <div class="filtros">
   <button data-filtro="todos" class="ativo" onclick="filtrar('todos')">Todas ({len(features)})</button>
@@ -1032,11 +1245,17 @@ def montar_html(features: list[Feature]) -> str:
   <span class="busca-wrap">
     <input type="search" id="busca-feature" placeholder="Buscar feature..." oninput="buscarFeature(this.value)">
   </span>
+  {botao_visao_html}
   {delta_resumo_html}
 </div>
 
 <main>
+<div class="visao" data-visao="atual">
 {cards_html}
+</div>
+<div class="visao" data-visao="antes" hidden>
+{cards_antes_html}
+</div>
 <p id="sem-resultado" class="sem-resultado" style="display:none">Nenhuma feature encontrada para os filtros atuais.</p>
 </main>
 
