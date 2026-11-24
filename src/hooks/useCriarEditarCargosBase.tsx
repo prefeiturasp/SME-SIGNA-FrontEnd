@@ -4,7 +4,7 @@ import createFormSchemaCargosBase, { createFormSchemaCargosBaseData, editFormSch
 import { useBuscarCargosBase, useBuscarCargosBaseById } from "./useBuscarCargosBase";
 import { useRouter } from "next/navigation";
 import { useAppNotification } from "@/components/providers/NotificationProvider";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import dayjs from "dayjs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { criarCargosBaseAction, editarCargosBaseAction } from "@/actions/cargos-base";
@@ -159,6 +159,31 @@ export function useCriarEditarCargosBase(id: number | null = null, codigoCargo: 
       form.reset(cargoBaseParaFormulario(cargoBase));
     }
   }, [cargoBase, form]);
+
+  // O código pode chegar pela querystring antes da lista do EOL carregar. Quando
+  // a lista chega, o nome do cargo preenche as descrições — mesmo efeito da
+  // seleção manual no combobox — sem sobrescrever algo já digitado pelo usuário.
+  const descricoesDoCargoDaUrlAplicadas = useRef(false);
+
+  useEffect(() => {
+    if (id || !codigoCargo || descricoesDoCargoDaUrlAplicadas.current) return;
+
+    const nomeCargo = cargosEolDisponiveis.find(
+      (cargo) => cargo.codigoCargo.toString() === codigoCargo
+    )?.nomeCargo;
+
+    if (!nomeCargo) return;
+
+    descricoesDoCargoDaUrlAplicadas.current = true;
+
+    if (!form.getValues("descricao_completa")) {
+      form.setValue("descricao_completa", nomeCargo, { shouldValidate: true });
+    }
+
+    if (!form.getValues("descricao_eol")) {
+      form.setValue("descricao_eol", nomeCargo, { shouldValidate: true });
+    }
+  }, [id, codigoCargo, cargosEolDisponiveis, form]);
 
   useEffect(() => {
     if (id && isErrorCargoBase) {

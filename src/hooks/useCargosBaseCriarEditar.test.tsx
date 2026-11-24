@@ -13,6 +13,8 @@ const {
   errorNotificationMock,
   formWatchMock,
   formTriggerMock,
+  formGetValuesMock,
+  formSetValueMock,
 } = vi.hoisted(() => ({
   useFormMock: vi.fn(),
   formResetMock: vi.fn(),
@@ -22,6 +24,8 @@ const {
   errorNotificationMock: vi.fn(),
   formWatchMock: vi.fn(),
   formTriggerMock: vi.fn(),
+  formGetValuesMock: vi.fn(),
+  formSetValueMock: vi.fn(),
 }));
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
@@ -96,6 +100,8 @@ describe("useCriarEditarCargosBase", () => {
       reset: formResetMock,
       watch: formWatchMock,
       trigger: formTriggerMock,
+      getValues: formGetValuesMock,
+      setValue: formSetValueMock,
       mockedForm: true,
     });
 
@@ -146,6 +152,8 @@ describe("useCriarEditarCargosBase", () => {
       reset: formResetMock,
       watch: formWatchMock,
       trigger: formTriggerMock,
+      getValues: formGetValuesMock,
+      setValue: formSetValueMock,
       mockedForm: true,
     });
     expect(result.current.CargosBaseOpcoes).toEqual([{ codigoCargo: 10, nomeCargo: "Cargo 10" }]);
