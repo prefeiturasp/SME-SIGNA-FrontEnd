@@ -1,32 +1,65 @@
-import { render, screen } from "@testing-library/react";
-import { FormProvider, useForm } from "react-hook-form";
-import { describe, expect, it } from "vitest";
-import FormCargosBaseModulo from "./FormCargosBaseModulo";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import FormCargosBaseModulo, { CRITERIOS_FAIXA_MODULO } from "./FormCargosBaseModulo";
 
-function Wrapper({ valores }: Readonly<{ valores: Record<string, string> }>) {
-  const form = useForm({ defaultValues: valores });
-  return (
-    <FormProvider {...form}>
-      <FormCargosBaseModulo />
-    </FormProvider>
-  );
-}
+vi.mock("./CabecalhoPassoCargoBase", () => ({
+  default: (props: { title: string; subtitle: string }) => (
+    <div data-testid="cabecalho">
+      <span>{props.title}</span>
+      <span>{props.subtitle}</span>
+    </div>
+  ),
+}));
 
 describe("FormCargosBaseModulo", () => {
-  it("mostra o título e o subtítulo do passo de módulo do cargo", () => {
-    render(<Wrapper valores={{ codigo_cargo: "", descricao_eol: "", descricao_completa: "" }} />);
+  it("renderiza cabeçalho, os blocos de faixas e o bloco de tipo de UE", () => {
+    render(<FormCargosBaseModulo />);
 
-    expect(screen.getByText("Módulo do cargo")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Configure os valores utilizados no cálculo do módulo para cada critério. Adicione as faixas ou os tipos de unidade e informe o valor correspondente.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("cabecalho")).toHaveTextContent("Módulo do cargo");
+    for (const criterio of CRITERIOS_FAIXA_MODULO) {
+      const bloco = screen.getByTestId(`bloco-modulo-${criterio.chave}`);
+      expect(bloco).toHaveTextContent(criterio.titulo);
+      expect(bloco).toHaveTextContent(criterio.descricao);
+      expect(screen.getByTestId(`faixa-${criterio.chave}-0`)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId("bloco-modulo-tipo-ue")).toHaveTextContent("Tipo de Unidade Educacional");
+    expect(screen.getByTestId("config-ue-0")).toBeInTheDocument();
   });
 
-  it("mostra o selo do cargo selecionado", () => {
-    render(<Wrapper valores={{ codigo_cargo: "3360", descricao_eol: "DIRETOR DE ESCOLA", descricao_completa: "" }} />);
+  it("adiciona e exclui faixas", () => {
+    render(<FormCargosBaseModulo />);
 
-    expect(screen.getByTestId("selo-cargo")).toHaveTextContent("Cargo: 3360 - DIRETOR DE ESCOLA");
+    fireEvent.click(screen.getByTestId("btn-adicionar-faixa-turmas"));
+    expect(screen.getByTestId("faixa-turmas-1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("btn-excluir-faixa-turmas-0"));
+    expect(screen.queryByTestId("faixa-turmas-1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("faixa-turmas-0")).toBeInTheDocument();
+  });
+
+  it("aceita apenas números nos campos da faixa", () => {
+    render(<FormCargosBaseModulo />);
+
+    const de = screen.getByTestId("input-turmas-de-0");
+    fireEvent.change(de, { target: { value: "1a2" } });
+    expect(de).toHaveValue("12");
+
+    const valor = screen.getByTestId("input-turmas-valor-0");
+    fireEvent.change(valor, { target: { value: "3" } });
+    expect(valor).toHaveValue("3");
+  });
+
+  it("adiciona e exclui configurações de tipo de UE", () => {
+    render(<FormCargosBaseModulo />);
+
+    fireEvent.click(screen.getByTestId("btn-adicionar-config-ue"));
+    expect(screen.getByTestId("config-ue-1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("btn-excluir-config-ue-1"));
+    expect(screen.queryByTestId("config-ue-1")).not.toBeInTheDocument();
+
+    const valor = screen.getByTestId("input-tipo-ue-valor-0");
+    fireEvent.change(valor, { target: { value: "x5" } });
+    expect(valor).toHaveValue("5");
   });
 });
