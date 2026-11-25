@@ -50,7 +50,10 @@ export default function BaixarLauda() {
 
     if (!result.success) {
       notification.error({ title: "Erro ao baixar lauda", description: result.error });
+      return;
     }
+
+    notification.success({ title: "Sucesso!", description: "O download da lauda foi finalizado!" });
   };
 
   const handleBaixarLauda = async (selectedRows: ListagemPortariasResponse[], tipoArquivo: string) => {
