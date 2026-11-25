@@ -1,3 +1,5 @@
+import { ModuloCargo, ModuloCargoPayload } from "@/types/modulo-cargo";
+
 
 export interface CargosBaseFiltros {
   codigo_cargo?: string;
@@ -58,10 +60,18 @@ export interface CargosBaseResponse extends CargosBaseCamposComuns {
   id: number;
   codigo_cargo: string;
   grupamento_display?: string;
+  /** Vem na consulta por id e nas respostas de cadastro/edição; não vem na listagem. */
+  modulo?: ModuloCargo;
 }
 
 export interface CargosBaseCriarEditar extends CargosBaseCamposComuns {
   codigo_cargo: string;
+  /**
+   * Passo 3 do cadastro. Obrigatório no cadastro (sem ele o backend
+   * retorna 400). Na edição é opcional: se enviado, substitui todo o
+   * módulo; se omitido, o módulo atual é mantido.
+   */
+  modulo?: ModuloCargoPayload;
 }
 
 export interface TextosDePortariasResponse {
