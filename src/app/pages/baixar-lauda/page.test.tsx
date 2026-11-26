@@ -13,6 +13,7 @@ const {
   baixarLaudaMock,
   setSalvandoMock,
   notificationErrorMock,
+  notificationSuccessMock,
 } = vi.hoisted(() => ({
   usePortariasDOMock: vi.fn(),
   handleClearMock: vi.fn(),
@@ -21,6 +22,7 @@ const {
   baixarLaudaMock: vi.fn(),
   setSalvandoMock: vi.fn(),
   notificationErrorMock: vi.fn(),
+  notificationSuccessMock: vi.fn(),
 }));
 
 const selectedRowsMock: ListagemPortariasResponse[] = [
@@ -49,6 +51,7 @@ vi.mock("@/utils/export/baixarLauda", async (importOriginal) => ({
 vi.mock("@/components/providers/NotificationProvider", () => ({
   useAppNotification: () => ({
     error: notificationErrorMock,
+    success: notificationSuccessMock,
   }),
 }));
 
@@ -224,6 +227,10 @@ describe("BaixarLauda page", () => {
     expect(baixarLaudaMock).toHaveBeenCalledWith([1], "CSV", "TITULO");
     expect(setSalvandoMock).toHaveBeenNthCalledWith(1, true);
     expect(notificationErrorMock).not.toHaveBeenCalled();
+    expect(notificationSuccessMock).toHaveBeenCalledWith({
+      title: "Sucesso!",
+      description: "O download da lauda foi finalizado!",
+    });
   });
 
   it("ignora tipo de arquivo desconhecido", () => {
@@ -248,6 +255,10 @@ describe("BaixarLauda page", () => {
     expect(setSalvandoMock).toHaveBeenNthCalledWith(1, true);
     expect(setSalvandoMock).toHaveBeenNthCalledWith(2, false);
     expect(notificationErrorMock).not.toHaveBeenCalled();
+    expect(notificationSuccessMock).toHaveBeenCalledWith({
+      title: "Sucesso!",
+      description: "O download da lauda foi finalizado!",
+    });
     await waitFor(() =>
       expect(screen.queryByText("Como deseja ordenar a lauda?")).not.toBeInTheDocument()
     );
@@ -265,6 +276,10 @@ describe("BaixarLauda page", () => {
 
     expect(baixarLaudaMock).toHaveBeenCalledWith([1], "WORD", "DRE");
     expect(notificationErrorMock).not.toHaveBeenCalled();
+    expect(notificationSuccessMock).toHaveBeenCalledWith({
+      title: "Sucesso!",
+      description: "O download da lauda foi finalizado!",
+    });
   });
 
   it("fecha o modal sem baixar ao cancelar", async () => {
@@ -296,6 +311,7 @@ describe("BaixarLauda page", () => {
     );
     expect(baixarLaudaMock).toHaveBeenCalledWith([1], "PDF", "TITULO");
     expect(setSalvandoMock).toHaveBeenLastCalledWith(false);
+    expect(notificationSuccessMock).not.toHaveBeenCalled();
   });
 
   it("envia array vazio para listagem quando resultado for nulo", () => {
