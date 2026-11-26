@@ -145,6 +145,10 @@ const BlocoFaixas: React.FC<{ chave: string; titulo: string; descricao: string }
   const atualizar = (id: number, campo: keyof Omit<Faixa, "id">, valor: string) =>
     setFaixas((atual) => atual.map((f) => (f.id === id ? { ...f, [campo]: valor } : f)));
 
+  const excluir = (id: number) => setFaixas((atual) => atual.filter((f) => f.id !== id));
+
+  const adicionar = () => setFaixas((atual) => [...atual, novaFaixa()]);
+
   return (
     <BlocoCriterio titulo={titulo} descricao={descricao} testId={`bloco-modulo-${chave}`}>
       {faixas.map((faixa, indice) => (
@@ -171,15 +175,12 @@ const BlocoFaixas: React.FC<{ chave: string; titulo: string; descricao: string }
             testId={`input-${chave}-valor-${indice}`}
           />
           <BotaoExcluir
-            onClick={() => setFaixas((atual) => atual.filter((f) => f.id !== faixa.id))}
+            onClick={() => excluir(faixa.id)}
             testId={`btn-excluir-faixa-${chave}-${indice}`}
           />
         </div>
       ))}
-      <BotaoAdicionar
-        onClick={() => setFaixas((atual) => [...atual, novaFaixa()])}
-        testId={`btn-adicionar-faixa-${chave}`}
-      >
+      <BotaoAdicionar onClick={adicionar} testId={`btn-adicionar-faixa-${chave}`}>
         + Adicionar faixa
       </BotaoAdicionar>
     </BlocoCriterio>
@@ -191,6 +192,11 @@ const BlocoTiposUe: React.FC = () => {
 
   const atualizar = (id: number, dados: Partial<Omit<ConfiguracaoUe, "id">>) =>
     setConfiguracoes((atual) => atual.map((c) => (c.id === id ? { ...c, ...dados } : c)));
+
+  const excluir = (id: number) =>
+    setConfiguracoes((atual) => atual.filter((c) => c.id !== id));
+
+  const adicionar = () => setConfiguracoes((atual) => [...atual, novaConfiguracaoUe()]);
 
   return (
     <BlocoCriterio
@@ -222,15 +228,12 @@ const BlocoTiposUe: React.FC = () => {
             testId={`input-tipo-ue-valor-${indice}`}
           />
           <BotaoExcluir
-            onClick={() => setConfiguracoes((atual) => atual.filter((c) => c.id !== config.id))}
+            onClick={() => excluir(config.id)}
             testId={`btn-excluir-config-ue-${indice}`}
           />
         </div>
       ))}
-      <BotaoAdicionar
-        onClick={() => setConfiguracoes((atual) => [...atual, novaConfiguracaoUe()])}
-        testId="btn-adicionar-config-ue"
-      >
+      <BotaoAdicionar onClick={adicionar} testId="btn-adicionar-config-ue">
         + Adicionar configuração
       </BotaoAdicionar>
     </BlocoCriterio>
