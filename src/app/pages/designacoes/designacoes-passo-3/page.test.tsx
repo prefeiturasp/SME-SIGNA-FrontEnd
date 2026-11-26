@@ -208,6 +208,51 @@ describe("DesignacoesPasso3 - Testes", () => {
     expect(strongs.length).toBeGreaterThan(0);
   });
 
+  it("envia os códigos das unidades do formulário e do indicado para o preview", async () => {
+    h.formData = {
+      ...defaultFormData,
+      codigo_hierarquico: " 093100 ",
+      ue: "019261",
+      servidorIndicado: {
+        nome_civil: "JOÃO SILVA",
+        cd_ue_cargo_base: 94765,
+        cd_ue_lotacao: "019261",
+        possui_cargo_sobreposto: true,
+      },
+    } as unknown as FormDesignacaoEServidorIndicado;
+
+    render(<DesignacoesPasso3 />);
+    await screen.findByTestId("editor-sei");
+
+    expect(gerarPreviewTextoSeiAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codigo_hierarquico: "093100",
+        ue: "019261",
+        indicado_codigo_ue_cargo_base: "94765",
+        indicado_codigo_ue_lotacao: "019261",
+        indicado_possui_cargo_sobreposto: true,
+      })
+    );
+    const chamada = vi.mocked(gerarPreviewTextoSeiAction).mock.calls[0][0];
+    expect(chamada.dados).not.toHaveProperty("NA_UNIDADE");
+    expect(chamada.dados).not.toHaveProperty("NA_UNIDADE_PROPONENTE");
+  });
+
+  it("envia códigos vazios e sem cargo sobreposto quando o formulário não tem os códigos", async () => {
+    render(<DesignacoesPasso3 />);
+    await screen.findByTestId("editor-sei");
+
+    expect(gerarPreviewTextoSeiAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codigo_hierarquico: "",
+        ue: "",
+        indicado_codigo_ue_cargo_base: "",
+        indicado_codigo_ue_lotacao: "",
+        indicado_possui_cargo_sobreposto: false,
+      })
+    );
+  });
+
   it("envia tipo_cargo=CARGO_VAGO quando o tipo_cargo do formulário é 'vago'", async () => {
     h.formData = {
       ...defaultFormData,

@@ -33,6 +33,7 @@ const formBase = {
     ano: "2024",
     numero_sei: "SEI-001",
     ue_nome: "EMEF PROPONENTE",
+    dre_nome: "DIRETORIA REGIONAL DE EDUCACAO BUTANTA",
     tipo_cargo: "vago",
     cargo_vago_selecionado: { id: 3379, label: "Coordenador (label da tela)" },
     a_partir_de: new Date("2024-01-15T00:00:00"),
@@ -65,6 +66,10 @@ describe("montarDadosTextoSeiDesignacao", () => {
 
     it("formata o RF do indicado", () => {
         expect(montar(formBase).NUMERO_RF).toBe("123.456.7");
+    });
+
+    it("usa o nome da DRE do formulário em DRE", () => {
+        expect(montar(formBase).DRE).toBe("DIRETORIA REGIONAL DE EDUCACAO BUTANTA");
     });
 
     describe("CARGO e CARGO_DESIGNACAO", () => {
@@ -153,6 +158,7 @@ describe("montarDadosTextoSeiDesignacao", () => {
         expect(result.NOME_SERVIDOR).toBe("");
         expect(result.NUMERO_RF).toBe("");
         expect(result.CARGO_INDICADO).toBe(CARGO_NAO_CADASTRADO);
+        expect(result.DRE).toBe("");
     });
 });
 

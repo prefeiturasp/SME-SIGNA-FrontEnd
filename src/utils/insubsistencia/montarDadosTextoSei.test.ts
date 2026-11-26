@@ -24,6 +24,7 @@ const designacaoBase = {
     cargo_vaga_display: "COORDENADOR PEDAGOGICO",
     indicado_lotacao: "EMEF TESTE",
     unidade_proponente: "EMEF PROPONENTE",
+    dre_nome: "DIRETORIA REGIONAL DE EDUCACAO BUTANTA",
     data_inicio: "2024-01-15",
     data_fim: null,
 } as unknown as DesignacaoResponse;
@@ -62,9 +63,15 @@ describe("montarDadosTextoSeiInsubsistencia", () => {
         expect(result.PERIODO).toBe("15/01/2024 a 31/12/2024");
     });
 
+    it("usa o nome da DRE da designação de origem em DRE", () => {
+        const result = montarDadosTextoSeiInsubsistencia(designacaoBase, insubsistenciaBase, descricoesCargos);
+        expect(result.DRE).toBe("DIRETORIA REGIONAL DE EDUCACAO BUTANTA");
+    });
+
     it("não quebra quando designacao é undefined", () => {
         const result = montarDadosTextoSeiInsubsistencia(undefined, insubsistenciaBase, descricoesCargos);
         expect(result.NOME_SERVIDOR).toBe("");
+        expect(result.DRE).toBe("");
         expect(result.NUMERO_RF).toBe("");
         expect(result.PERIODO).toBe("por tempo indeterminado");
     });

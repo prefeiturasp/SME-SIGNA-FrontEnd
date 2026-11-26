@@ -34,6 +34,7 @@ import EditorSEI, { gerarHtmlPortaria } from "@/components/dashboard/EditorTexto
 import { montarDadosTextoSeiCessacao } from "@/utils/cessacao/montarDadosTextoSei";
 import { useGerarPreviewTextoSei } from "@/hooks/useGerarPreviewTextoSei";
 import { codigosCargosDaDesignacao } from "@/utils/portarias/cargoIndicado";
+import { codigosUnidadesDaDesignacao } from "@/utils/portarias/codigosUnidades";
 import { mapTipoVagaParaTipoCargo } from "@/utils/portarias/tipoCargo";
 import { useAppNotification } from "@/components/providers/NotificationProvider";
 import { Cessacao } from "@/types/designacao";
@@ -150,6 +151,7 @@ export default function CessacaoPage() {
       tipo_ato_pai: "DESIGNACAO",
       tipo_cargo: mapTipoVagaParaTipoCargo(designacao?.tipo_vaga),
       codigosCargos: codigosCargosDaDesignacao(designacao),
+      ...codigosUnidadesDaDesignacao(designacao),
       montarDados: (descricoes) => montarDadosTextoSeiCessacao(designacao, values.cessacao, descricoes),
     });
     if (!preview) return;

@@ -32,6 +32,7 @@ import EditorSEI, { gerarHtmlPortaria } from "@/components/dashboard/EditorTexto
 import { montarDadosTextoSeiInsubsistencia } from "@/utils/insubsistencia/montarDadosTextoSei";
 import { useGerarPreviewTextoSei } from "@/hooks/useGerarPreviewTextoSei";
 import { codigosCargosDaDesignacao } from "@/utils/portarias/cargoIndicado";
+import { codigosUnidadesDaDesignacao } from "@/utils/portarias/codigosUnidades";
 import { mapTipoVagaParaTipoCargo } from "@/utils/portarias/tipoCargo";
 import { formatarRF, nameToCamelCase, nameToCamelCaseUe } from "@/utils/portarias/formatadores";
 import { formatarData } from "@/lib/utils";
@@ -185,6 +186,7 @@ export default function InsubsistenciaPage() {
       tipo_ato_pai: tipo_insubsistencia === "cessacao" ? "CESSACAO" : "DESIGNACAO",
       tipo_cargo: mapTipoVagaParaTipoCargo(designacao?.tipo_vaga),
       codigosCargos: codigosCargosDaDesignacao(designacao),
+      ...codigosUnidadesDaDesignacao(designacao),
       montarDados: (descricoes) =>
         montarDadosTextoSeiInsubsistencia(designacao, values.insubsistencia, descricoes),
     });

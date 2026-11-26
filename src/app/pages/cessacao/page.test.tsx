@@ -45,6 +45,12 @@ const mockDesignacao = {
   indicado_cargo_sobreposto: "Coordenador",
   indicado_local_exercicio: "Escola B",
   indicado_local_servico: "Escola B",
+
+  codigo_hierarquico: "093100",
+  ue: "019261",
+  indicado_codigo_ue_cargo_base: "094765",
+  indicado_codigo_ue_lotacao: "019261",
+  indicado_possui_cargo_sobreposto: true,
 };
 
 const textoPreviewPadrao = "PORTARIA Nº 001/2026\nSEI Nº SEI-CESSACAO\nFAZER CESSAR ...";
@@ -233,8 +239,16 @@ describe("CessacaoPage", () => {
       expect.objectContaining({
         tipo_portaria: "CESSACAO",
         tipo_ato_pai: "DESIGNACAO",
+        codigo_hierarquico: "093100",
+        ue: "019261",
+        indicado_codigo_ue_cargo_base: "094765",
+        indicado_codigo_ue_lotacao: "019261",
+        indicado_possui_cargo_sobreposto: true,
       })
     );
+    const chamada = vi.mocked(gerarPreviewTextoSeiAction).mock.calls.at(-1)?.[0];
+    expect(chamada?.dados).not.toHaveProperty("NA_UNIDADE");
+    expect(chamada?.dados).not.toHaveProperty("NA_UNIDADE_PROPONENTE");
   });
 
   it("envia tipo_cargo=CARGO_VAGO quando a designação de origem tem tipo_vaga VAGO", async () => {

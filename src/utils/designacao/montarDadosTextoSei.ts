@@ -78,6 +78,7 @@ export function montarDadosTextoSeiDesignacao(
         CATEGORIA: data?.servidorIndicado?.categoria ?? "",
         UNIDADE: nameToCamelCaseUe(data?.servidorIndicado?.lotacao ?? ""),
         UNIDADE_PROPONENTE: nameToCamelCaseUe(data?.ue_nome ?? ""),
+        DRE: data?.dre_nome ?? "",
         TIPO_DE_CARGO: data?.tipo_cargo ? nameToCamelCase(data.tipo_cargo) : "",
         DATA_INICIAL: formatarDataPtBr(data?.a_partir_de),
         PERIODO: data?.designacao_data_final
