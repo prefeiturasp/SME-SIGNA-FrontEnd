@@ -68,8 +68,8 @@ export interface CargosBaseCriarEditar extends CargosBaseCamposComuns {
   codigo_cargo: string;
   /**
    * Passo 3 do cadastro. Obrigatório no cadastro (sem ele o backend
-   * retorna 400). Na edição é opcional: se enviado, substitui todo o
-   * módulo; se omitido, o módulo atual é mantido.
+   * retorna 400). Na edição é opcional: se enviado, substitui o módulo
+   * inteiro; se omitido, o módulo atual é mantido.
    */
   modulo?: ModuloCargoPayload;
 }

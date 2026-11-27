@@ -127,8 +127,8 @@ export async function criarCargosBaseAction(
 }
 
 /**
- * Edita o cargo base. O `modulo` é opcional: se enviado, substitui todo o
- * módulo (cada linha precisa vir completa); se omitido, o módulo atual é
+ * Edita o cargo base. O `modulo` é opcional: se enviado, substitui o módulo
+ * inteiro (cada linha precisa vir completa); se omitido, o módulo atual é
  * mantido. Em erro de validação do módulo, `errosModulo` traz os campos.
  */
 export async function editarCargosBaseAction(

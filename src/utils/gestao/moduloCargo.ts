@@ -113,13 +113,13 @@ function coletarErros(
  *
  * Retorna um item por mensagem, com o caminho no formato do react-hook-form
  * (ex.: `modulo.turmas.1.valor_final`, `modulo.tipos_unidade_educacional.0.tipos_ue`).
- * Erros do módulo como um todo (ex.: módulo vazio) vêm com `campo: "modulo"`.
+ * Erros gerais do módulo (ex.: módulo vazio) vêm com `campo: "modulo"`.
  * Retorna `null` quando a resposta não tem erros do módulo.
  */
 export function interpretarErrosModulo(
   data: CorpoErroBackend | null | undefined,
 ): ErroCampoModulo[] | null {
-  if (!data || data[CAMPO_MODULO] === undefined) return null;
+  if (data?.[CAMPO_MODULO] === undefined) return null;
 
   const saida: ErroCampoModulo[] = [];
   coletarErros(data[CAMPO_MODULO], data.codes?.[CAMPO_MODULO], CAMPO_MODULO, saida);
@@ -129,7 +129,7 @@ export function interpretarErrosModulo(
 
 /**
  * Mensagem geral para o aviso do formulário: quando o único erro é do
- * módulo como um todo, usa a mensagem do backend; senão, pede para
+ * módulo em geral, usa a mensagem do backend; senão, pede para
  * verificar os campos destacados.
  */
 export function mensagemErroModulo(erros: ErroCampoModulo[]): string {
