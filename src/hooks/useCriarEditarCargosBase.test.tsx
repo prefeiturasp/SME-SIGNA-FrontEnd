@@ -148,7 +148,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   it("configura useCriarCargosBase e retorna dados no sucesso", async () => {
     vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({
       success: true,
-      data: { id: 123 },
+      data: { id: 123 } as CargosBaseResponse,
     });
 
     const { result } = renderHook(() => useCriarCargosBase());
@@ -177,7 +177,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   it("configura useEditarCargosBase e retorna dados no sucesso", async () => {
     vi.mocked(editarCargosBaseAction).mockResolvedValueOnce({
       success: true,
-      data: { id: 7 },
+      data: { id: 7 } as CargosBaseResponse,
     });
 
     const values: Partial<createFormSchemaCargosBaseData> = { grupamento: "DOCENTES" };
@@ -618,7 +618,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   it("notifica sucesso e navega após criar cargo base", async () => {
     vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({
       success: true,
-      data: { id: 123 },
+      data: { id: 123 } as CargosBaseResponse,
     });
 
     const { result } = renderHook(() => useCriarEditarCargosBase());
@@ -638,7 +638,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   it("notifica sucesso e navega após editar cargo base removendo campos imutáveis", async () => {
     vi.mocked(editarCargosBaseAction).mockResolvedValueOnce({
       success: true,
-      data: { id: 44 },
+      data: { id: 44 } as CargosBaseResponse,
     });
 
     const { result } = renderHook(() => useCriarEditarCargosBase(44));
@@ -675,7 +675,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   });
 
   it("envia provimento e descricao_eol no cadastro", async () => {
-    vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({ success: true, data: { id: 1 } });
+    vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({ success: true, data: { id: 1 } as CargosBaseResponse });
 
     const { result } = renderHook(() => useCriarEditarCargosBase());
 
@@ -689,7 +689,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   });
 
   it.each(["novo provimento", ""])("envia provimento %j na edição sem descricao_eol", async (provimento) => {
-    vi.mocked(editarCargosBaseAction).mockResolvedValueOnce({ success: true, data: { id: 44 } });
+    vi.mocked(editarCargosBaseAction).mockResolvedValueOnce({ success: true, data: { id: 44 } as CargosBaseResponse });
 
     const { result } = renderHook(() => useCriarEditarCargosBase(44));
 
@@ -742,7 +742,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   it("formata a data final do período ao editar o cargo", async () => {
     vi.mocked(editarCargosBaseAction).mockResolvedValueOnce({
       success: true,
-      data: { id: 44 },
+      data: { id: 44 } as CargosBaseResponse,
     });
 
     const dataFim = new Date(2026, 5, 15);
@@ -767,7 +767,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
   it("mantém o mesmo dia ao formatar a data no início e no fim do dia", async () => {
     vi.mocked(editarCargosBaseAction).mockResolvedValue({
       success: true,
-      data: { id: 44 },
+      data: { id: 44 } as CargosBaseResponse,
     });
 
     const { result } = renderHook(() => useCriarEditarCargosBase(44));
