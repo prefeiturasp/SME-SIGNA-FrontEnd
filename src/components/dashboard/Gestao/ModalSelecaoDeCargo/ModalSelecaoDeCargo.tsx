@@ -51,7 +51,7 @@ export default function ModalSelecaoDeCargo({ isOpen, onClose, onConfirm }: Read
               
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[#313131] font-bold">
+                  <FormLabel className="text-[#313131] font-bold pb-2">
                     <span className="required">Código e descrição completa do cargo no EOL</span>
                     <Tooltip title="Utilizada no texto oficial da Portaria." placement="right">
                       <InfoCircleOutlined className="ml-2" style={{ color: "#B22B2A" }} />

@@ -1,7 +1,16 @@
 import type {
   CriterioFaixaModulo,
   ErroCampoModulo,
+  FaixaModulo,
+  ModuloCargo,
 } from "@/types/modulo-cargo";
+import {
+  faixaModuloVazia,
+  tipoUeModuloVazio,
+  type FaixaModuloForm,
+  type ModuloForm,
+  type TipoUeModuloForm,
+} from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
 
 // Cards de faixa do passo 3 do cadastro de cargo base, na ordem da tela.
 // `chave` é o nome do grupo no payload/resposta do backend.
@@ -135,4 +144,91 @@ export function interpretarErrosModulo(
 export function mensagemErroModulo(erros: ErroCampoModulo[]): string {
   const apenasGerais = erros.every((erro) => erro.campo === CAMPO_MODULO);
   return apenasGerais ? erros[0].mensagem : MENSAGEM_ERRO_MODULO;
+}
+
+export const novaFaixaModuloForm = (): FaixaModuloForm => ({
+  valor_inicial: "",
+  valor_final: "",
+  valor_modulo: "",
+});
+
+export const novoTipoUeModuloForm = (): TipoUeModuloForm => ({
+  tipos_ue: [],
+  valor_modulo: "",
+});
+
+export const moduloFormVazio = (): ModuloForm => ({
+  turmas: [novaFaixaModuloForm()],
+  turnos_diurnos: [novaFaixaModuloForm()],
+  turnos_vespertinos: [novaFaixaModuloForm()],
+  turnos_noturnos: [novaFaixaModuloForm()],
+  dre: [novaFaixaModuloForm()],
+  tipos_unidade_educacional: [novoTipoUeModuloForm()],
+});
+
+const faixasParaFormulario = (faixas: FaixaModulo[] | undefined): FaixaModuloForm[] =>
+  faixas?.length
+    ? faixas.map((faixa) => ({
+        valor_inicial: String(faixa.valor_inicial),
+        valor_final: String(faixa.valor_final),
+        valor_modulo: String(faixa.valor_modulo),
+      }))
+    : [novaFaixaModuloForm()];
+
+export function moduloParaFormulario(modulo: Partial<ModuloCargo> | null | undefined): ModuloForm {
+  const configuracoes = modulo?.tipos_unidade_educacional ?? [];
+  return {
+    turmas: faixasParaFormulario(modulo?.turmas),
+    turnos_diurnos: faixasParaFormulario(modulo?.turnos_diurnos),
+    turnos_vespertinos: faixasParaFormulario(modulo?.turnos_vespertinos),
+    turnos_noturnos: faixasParaFormulario(modulo?.turnos_noturnos),
+    dre: faixasParaFormulario(modulo?.dre),
+    tipos_unidade_educacional: configuracoes.length
+      ? configuracoes.map((configuracao) => ({
+          tipos_ue: [...configuracao.tipos_ue],
+          valor_modulo: String(configuracao.valor_modulo),
+        }))
+      : [novoTipoUeModuloForm()],
+  };
+}
+
+const faixasParaPayload = (faixas: FaixaModuloForm[]): FaixaModulo[] =>
+  faixas
+    .filter((faixa) => !faixaModuloVazia(faixa))
+    .map((faixa) => ({
+      valor_inicial: Number(faixa.valor_inicial),
+      valor_final: Number(faixa.valor_final),
+      valor_modulo: Number(faixa.valor_modulo),
+    }));
+
+export function moduloFormParaPayload(modulo: ModuloForm): ModuloCargo {
+  return {
+    turmas: faixasParaPayload(modulo.turmas),
+    turnos_diurnos: faixasParaPayload(modulo.turnos_diurnos),
+    turnos_vespertinos: faixasParaPayload(modulo.turnos_vespertinos),
+    turnos_noturnos: faixasParaPayload(modulo.turnos_noturnos),
+    dre: faixasParaPayload(modulo.dre),
+    tipos_unidade_educacional: modulo.tipos_unidade_educacional
+      .filter((configuracao) => !tipoUeModuloVazio(configuracao))
+      .map((configuracao) => ({
+        tipos_ue: configuracao.tipos_ue,
+        valor_modulo: Number(configuracao.valor_modulo),
+      })),
+  };
+}
+
+export const CAMPO_ERRO_GERAL_MODULO = "modulo.root";
+
+export function agruparErrosModuloPorCampo(
+  erros: ErroCampoModulo[],
+): Array<{ campo: string; mensagem: string }> {
+  const mensagensPorCampo = new Map<string, string[]>();
+  for (const erro of erros) {
+    const campo = erro.campo === CAMPO_MODULO ? CAMPO_ERRO_GERAL_MODULO : erro.campo;
+    mensagensPorCampo.set(campo, [...(mensagensPorCampo.get(campo) ?? []), erro.mensagem]);
+  }
+  return Array.from(mensagensPorCampo, ([campo, mensagens]) => ({
+    campo,
+    mensagem: mensagens.join(" "),
+  }));
 }

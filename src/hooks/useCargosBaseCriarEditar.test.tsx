@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import { moduloFormParaPayload, moduloFormVazio } from "@/utils/gestao/moduloCargo";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCriarEditarCargosBase } from "./useCriarEditarCargosBase";
 import createFormSchemaCargosBase, { createFormSchemaCargosBaseData } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
@@ -143,6 +144,7 @@ describe("useCriarEditarCargosBase", () => {
           permite_substituicao: false,
           possui_periodo_fechado: false,
           data_fim_periodo: null,
+          modulo: moduloFormVazio(),
         },
         mode: "onChange",
       }),
@@ -182,6 +184,7 @@ describe("useCriarEditarCargosBase", () => {
       permite_substituicao: true,
       possui_periodo_fechado: true,
       data_fim_periodo: new Date(2026, 0, 31),
+      modulo: moduloFormVazio(),
     };
 
     renderHook(() => useCriarEditarCargosBase(null, undefined, customDefaults));
@@ -248,6 +251,7 @@ describe("useCriarEditarCargosBase", () => {
       provimento: "",
       data_fim_periodo: new Date("2026/01/31"),
       quantidade_maxima_de_dias_de_licenca: "20",
+      modulo: moduloFormVazio(),
     });
   });
 
@@ -278,13 +282,14 @@ describe("useCriarEditarCargosBase", () => {
       permite_substituicao: false,
       possui_periodo_fechado: false,
       data_fim_periodo: null,
+      modulo: moduloFormVazio(),
     };
 
     await act(async () => {
       await result.current.onSubmitForm(payload);
     });
 
-    expect(criarCargosBaseAction).toHaveBeenCalledWith(payload);
+    expect(criarCargosBaseAction).toHaveBeenCalledWith({ ...payload, modulo: moduloFormParaPayload(payload.modulo) });
     expect(successNotificationMock).toHaveBeenCalledWith({
       title: "Tudo certo por aqui!",
       description: "O cargo base foi criado.",
@@ -320,6 +325,7 @@ describe("useCriarEditarCargosBase", () => {
         permite_substituicao: false,
         possui_periodo_fechado: false,
         data_fim_periodo: null,
+        modulo: moduloFormVazio(),
       });
     });
 
@@ -357,6 +363,7 @@ describe("useCriarEditarCargosBase", () => {
       permite_substituicao: false,
       possui_periodo_fechado: false,
       data_fim_periodo: null,
+      modulo: moduloFormVazio(),
     };
 
     await act(async () => {
@@ -381,6 +388,7 @@ describe("useCriarEditarCargosBase", () => {
       permite_substituicao: false,
       possui_periodo_fechado: false,
       data_fim_periodo: null,
+      modulo: moduloFormParaPayload(moduloFormVazio()),
     });
     expect(successNotificationMock).toHaveBeenCalledWith({
       title: "Tudo certo por aqui!",
@@ -417,6 +425,7 @@ describe("useCriarEditarCargosBase", () => {
         permite_substituicao: false,
         possui_periodo_fechado: false,
         data_fim_periodo: null,
+        modulo: moduloFormVazio(),
       });
     });
 

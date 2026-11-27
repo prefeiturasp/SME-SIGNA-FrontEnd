@@ -147,6 +147,26 @@ describe("ModalSelecaoDeCargo", () => {
     expect(screen.getByTestId("combobox-option-3360")).toHaveTextContent("DIRETOR DE ESCOLA");
   });
 
+  it("separa o rótulo do campo de cargo do Combobox", () => {
+    render(<ModalSelecaoDeCargo isOpen onClose={onCloseMock} />);
+
+    const rotulo = screen.getByText("Código e descrição completa do cargo no EOL").closest("label");
+    expect(rotulo).toHaveClass("pb-2");
+    expect(rotulo).toHaveClass("font-bold");
+  });
+
+  it("usa texto vazio no Combobox quando o formulário não tem código de cargo", () => {
+    const useHookSemValorPadrao = () => ({
+      ...baseHookReturn(),
+      filterForm: useForm<formSchemaSelecaoDeCargoData>() as unknown as UseFormReturn<formSchemaSelecaoDeCargoData>,
+    });
+    useModalSelecaoDeCargoMock.mockImplementation(useHookSemValorPadrao);
+
+    render(<ModalSelecaoDeCargo isOpen onClose={onCloseMock} />);
+
+    expect(comboboxSpy).toHaveBeenLastCalledWith(expect.objectContaining({ value: "" }));
+  });
+
   it("exibe o loading no lugar do Combobox enquanto os cargos são carregados", () => {
     useModalSelecaoDeCargoMock.mockImplementation(() =>
       baseHookReturn({ cargosOpcoes: [], isLoadingCargos: true }),

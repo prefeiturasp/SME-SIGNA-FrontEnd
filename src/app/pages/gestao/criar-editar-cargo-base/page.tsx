@@ -12,6 +12,8 @@ import FormCargosBaseSecundario from "@/components/dashboard/Gestao/FormCargosBa
 import FormCargosBaseModulo from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseModulo";
 import StepperCargoBase from "@/components/dashboard/Gestao/FormCargosBase/StepperCargoBase";
 import { useCriarEditarCargosBase } from "@/hooks/useCriarEditarCargosBase";
+import { useBuscarTiposUnidadeEducacional } from "@/hooks/useBuscarTiposUnidadeEducacional";
+import FullPageLoader from "@/components/ui/FullPageLoader";
 import type { createFormSchemaCargosBaseData } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
 
 type CampoCargoBase = keyof createFormSchemaCargosBaseData;
@@ -32,10 +34,12 @@ const CAMPOS_PASSO_UTILIZACAO: CampoCargoBase[] = [
   "data_fim_periodo",
 ];
 
+const CAMPOS_PASSO_MODULO: CampoCargoBase[] = ["modulo"];
+
 const CAMPOS_POR_PASSO: CampoCargoBase[][] = [
   CAMPOS_PASSO_INFORMACOES,
   CAMPOS_PASSO_UTILIZACAO,
-  [],
+  CAMPOS_PASSO_MODULO,
 ];
 
 const ULTIMO_PASSO = CAMPOS_POR_PASSO.length - 1;
@@ -55,13 +59,16 @@ export default function CriarEditarCargoBase() {
     isPending,
   } = useCriarEditarCargosBase(id ? Number(id) : null, codigoCargo ?? undefined);
 
+  const { isLoading: isLoadingTiposUe } = useBuscarTiposUnidadeEducacional();
+
   const router = useRouter();
   const isLoading = isLoadingEditarCargosBase || isLoadingCargosBase;
+  const isCarregandoTela = isLoading || isLoadingTiposUe;
   const isUltimoPasso = passoAtual === ULTIMO_PASSO;
 
   const avancarPasso = async () => {
     const campos = CAMPOS_POR_PASSO[passoAtual];
-    const valido = campos.length === 0 ? true : await form.trigger(campos);
+    const valido = await form.trigger(campos);
     if (valido) {
       setPassoAtual((passo) => Math.min(passo + 1, ULTIMO_PASSO));
     }
@@ -82,7 +89,9 @@ export default function CriarEditarCargoBase() {
 
   return (
     <FormProvider {...form}>
+      {isCarregandoTela ? <FullPageLoader /> : null}
       <form
+        aria-busy={isCarregandoTela}
         onSubmit={(e) => {
           if (!isUltimoPasso) {
             e.preventDefault();
