@@ -16,7 +16,7 @@ function formatarData(valor: unknown): string | null {
     return null;
 }
 
-function paraCodigoUe(valor: string | number | null | undefined): string {
+export function paraCodigoUe(valor: string | number | null | undefined): string {
     return valor == null ? "" : String(valor).trim();
 }
 

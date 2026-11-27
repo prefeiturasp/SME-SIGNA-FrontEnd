@@ -22,7 +22,12 @@ import formSchemaAnularApostilaTornarSemEfeito, {
 import { useAppNotification } from "@/components/providers/NotificationProvider";
 import { montarDadosTextoSeiAnularApostila } from "@/utils/anularApostila/montarDadosTextoSei";
 import { useGerarPreviewTextoSei } from "@/hooks/useGerarPreviewTextoSei";
-import { codigosCargosDaDesignacao } from "@/utils/portarias/cargoIndicado";
+import {
+  codigoCargoDaDesignacao,
+  codigoCargoTextoSei,
+  codigosCargosDaDesignacao,
+} from "@/utils/portarias/cargoIndicado";
+import { codigosUnidadesDaDesignacao } from "@/utils/portarias/codigosUnidades";
 import { mapTipoVagaParaTipoCargo } from "@/utils/portarias/tipoCargo";
 
 export type AnularApostilaCampos =
@@ -128,6 +133,8 @@ export default function AnularApostilaForm({
       tipo_ato_pai: "APOSTILA",
       tipo_cargo: mapTipoVagaParaTipoCargo(ato?.designacao?.tipo_vaga),
       codigosCargos: codigosCargosDaDesignacao(ato?.designacao),
+      ...codigosUnidadesDaDesignacao(ato?.designacao),
+      codigo_cargo: codigoCargoTextoSei(codigoCargoDaDesignacao(ato?.designacao)),
       montarDados: (descricoes) =>
         montarDadosTextoSeiAnularApostila(ato?.designacao, atoApostilado, values.apostila_insubsistencia, descricoes),
     });
