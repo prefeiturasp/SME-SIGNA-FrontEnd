@@ -20,7 +20,7 @@ const servidorIndicado = {
     vinculo: 1,
     cargo_base: "PROFESSOR",
     cd_cargo_base: 3212,
-    cargo_sobreposto_funcao_atividade: "DIRETOR DE ESCOLA",
+    cargo_sobreposto_funcao_atividade: "Diretor de Escola",
     cd_cargo_sobreposto_funcao_atividade: 3360,
     possui_cargo_sobreposto: false,
     lotacao: "EMEF TESTE",
@@ -73,10 +73,10 @@ describe("montarDadosTextoSeiDesignacao", () => {
     });
 
     describe("CARGO e CARGO_DESIGNACAO", () => {
-        it("usam a descrição cadastrada do cargo vago selecionado, em maiúsculo, e não o label da tela", () => {
+        it("usam a descrição cadastrada do cargo vago selecionado, e não o label da tela", () => {
             const result = montar(formBase);
-            expect(result.CARGO).toBe("COORDENADOR PEDAGÓGICO");
-            expect(result.CARGO_DESIGNACAO).toBe("COORDENADOR PEDAGÓGICO");
+            expect(result.CARGO).toBe("Coordenador Pedagógico");
+            expect(result.CARGO_DESIGNACAO).toBe("Coordenador Pedagógico");
         });
 
         it("usam o cargo base do titular no cargo disponível quando ele não tem sobreposto", () => {
@@ -87,8 +87,8 @@ describe("montarDadosTextoSeiDesignacao", () => {
                     cd_cargo_sobreposto_funcao_atividade: 3085,
                 })
             );
-            expect(result.CARGO).toBe("DIRETOR DE ESCOLA");
-            expect(result.CARGO_DESIGNACAO).toBe("DIRETOR DE ESCOLA");
+            expect(result.CARGO).toBe("Diretor de Escola");
+            expect(result.CARGO_DESIGNACAO).toBe("Diretor de Escola");
         });
 
         it("usam o cargo sobreposto do titular no cargo disponível quando ele tem um", () => {
@@ -99,7 +99,7 @@ describe("montarDadosTextoSeiDesignacao", () => {
                     cd_cargo_sobreposto_funcao_atividade: 3360,
                 })
             );
-            expect(result.CARGO).toBe("DIRETOR DE ESCOLA");
+            expect(result.CARGO).toBe("Diretor de Escola");
         });
 
         it("indicam cargo não cadastrado quando o código não está em Gestão", () => {
@@ -113,20 +113,20 @@ describe("montarDadosTextoSeiDesignacao", () => {
     });
 
     describe("CARGO_INDICADO", () => {
-        it("traz a categoria em maiúsculo após o cargo base de professor", () => {
-            expect(montar(formBase).CARGO_INDICADO).toBe("PROFESSOR DE EDUCAÇÃO INFANTIL - CATEGORIA 3");
+        it("traz a categoria após o cargo base de professor", () => {
+            expect(montar(formBase).CARGO_INDICADO).toBe("Professor de Educação Infantil - Categoria 3");
             expect(montar(comIndicado({ categoria: "a" })).CARGO_INDICADO).toBe(
-                "PROFESSOR DE EDUCAÇÃO INFANTIL - CATEGORIA A"
+                "Professor de Educação Infantil - Categoria A"
             );
         });
 
         it("usa o cargo sobreposto, sem categoria, quando o indicado possui um", () => {
-            expect(montar(comIndicado({ possui_cargo_sobreposto: true })).CARGO_INDICADO).toBe("DIRETOR DE ESCOLA");
+            expect(montar(comIndicado({ possui_cargo_sobreposto: true })).CARGO_INDICADO).toBe("Diretor de Escola");
         });
 
         it("não trata função/atividade como sobreposto", () => {
             expect(montar(comIndicado({ possui_cargo_sobreposto: false })).CARGO_INDICADO).toBe(
-                "PROFESSOR DE EDUCAÇÃO INFANTIL - CATEGORIA 3"
+                "Professor de Educação Infantil - Categoria 3"
             );
         });
 

@@ -244,6 +244,8 @@ describe("CessacaoPage", () => {
         indicado_codigo_ue_cargo_base: "094765",
         indicado_codigo_ue_lotacao: "019261",
         indicado_possui_cargo_sobreposto: true,
+        // Sem cargo_vaga, o cargo a ser ocupado é o do titular.
+        codigo_cargo: "1",
       })
     );
     const chamada = vi.mocked(gerarPreviewTextoSeiAction).mock.calls.at(-1)?.[0];

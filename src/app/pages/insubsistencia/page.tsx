@@ -31,7 +31,11 @@ import { useSalvarInsubsistencia } from "@/hooks/useSalvarInsubsistencia";
 import EditorSEI, { gerarHtmlPortaria } from "@/components/dashboard/EditorTextoSEI/EditorTextoSEI";
 import { montarDadosTextoSeiInsubsistencia } from "@/utils/insubsistencia/montarDadosTextoSei";
 import { useGerarPreviewTextoSei } from "@/hooks/useGerarPreviewTextoSei";
-import { codigosCargosDaDesignacao } from "@/utils/portarias/cargoIndicado";
+import {
+  codigoCargoDaDesignacao,
+  codigoCargoTextoSei,
+  codigosCargosDaDesignacao,
+} from "@/utils/portarias/cargoIndicado";
 import { codigosUnidadesDaDesignacao } from "@/utils/portarias/codigosUnidades";
 import { mapTipoVagaParaTipoCargo } from "@/utils/portarias/tipoCargo";
 import { formatarRF, nameToCamelCase, nameToCamelCaseUe } from "@/utils/portarias/formatadores";
@@ -187,6 +191,7 @@ export default function InsubsistenciaPage() {
       tipo_cargo: mapTipoVagaParaTipoCargo(designacao?.tipo_vaga),
       codigosCargos: codigosCargosDaDesignacao(designacao),
       ...codigosUnidadesDaDesignacao(designacao),
+      codigo_cargo: codigoCargoTextoSei(codigoCargoDaDesignacao(designacao)),
       montarDados: (descricoes) =>
         montarDadosTextoSeiInsubsistencia(designacao, values.insubsistencia, descricoes),
     });

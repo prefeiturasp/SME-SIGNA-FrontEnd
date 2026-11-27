@@ -158,7 +158,7 @@ vi.mock("antd", () => ({
 }));
 
 vi.mock("@/hooks/useCargos", () => ({
-  useFetchCargos: () => ({ data: [{ codigoCargo: 3360, nomeCargo: "DIRETOR DE ESCOLA" }] }),
+  useFetchCargos: () => ({ data: [{ codigoCargo: 3360, nomeCargo: "Diretor de Escola" }] }),
 }));
 
 // ── Notification mock ───────────────────────────
@@ -308,10 +308,12 @@ describe("DesignacoesPasso3 - Testes", () => {
 
     await waitFor(() => expect(gerarPreviewTextoSeiAction).toHaveBeenCalledTimes(1));
     expect(buscarDescricoesMock).toHaveBeenCalledWith([3360, 3212]);
+    // O backend preenche PROVIMENTO com o do cargo a ser ocupado.
+    expect(gerarPreviewTextoSeiAction).toHaveBeenCalledWith(expect.objectContaining({ codigo_cargo: "3360" }));
     expect(vi.mocked(gerarPreviewTextoSeiAction).mock.calls[0][0].dados).toMatchObject({
       CARGO: "CARGO 3360",
       CARGO_DESIGNACAO: "CARGO 3360",
-      CARGO_INDICADO: "CARGO 3212 - CATEGORIA 3",
+      CARGO_INDICADO: "CARGO 3212 - Categoria 3",
     });
   });
 
@@ -554,7 +556,7 @@ describe("DesignacoesPasso3 - Testes", () => {
     h.formData = {
       ...defaultFormData,
       tipo_cargo: "vago",
-      cargo_vago_selecionado: { id: 3360, label: "DIRETOR DE ESCOLA" },
+      cargo_vago_selecionado: { id: 3360, label: "Diretor de Escola" },
       a_partir_de: "2026-01-01T03:00:00.000Z",
       designacao_data_final: "2026-01-20T03:00:00.000Z",
       servidorIndicado: {
@@ -595,7 +597,7 @@ describe("DesignacoesPasso3 - Testes", () => {
     h.formData = {
       ...defaultFormData,
       tipo_cargo: "vago",
-      cargo_vago_selecionado: { id: 3360, label: "DIRETOR DE ESCOLA" },
+      cargo_vago_selecionado: { id: 3360, label: "Diretor de Escola" },
       a_partir_de: "2026-01-01T03:00:00.000Z",
       designacao_data_final: "2026-01-31T03:00:00.000Z",
     } as unknown as FormDesignacaoEServidorIndicado;
@@ -610,7 +612,7 @@ describe("DesignacoesPasso3 - Testes", () => {
     h.formData = {
       ...defaultFormData,
       tipo_cargo: "vago",
-      cargo_vago_selecionado: { id: 3360, label: "DIRETOR DE ESCOLA" },
+      cargo_vago_selecionado: { id: 3360, label: "Diretor de Escola" },
       a_partir_de: "2026-01-01T03:00:00.000Z",
       designacao_data_final: "2026-01-30T03:00:00.000Z",
       ue: "090450",

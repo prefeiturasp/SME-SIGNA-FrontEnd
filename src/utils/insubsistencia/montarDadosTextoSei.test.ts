@@ -82,14 +82,14 @@ describe("montarDadosTextoSeiInsubsistencia", () => {
         const com = (campos: Record<string, unknown>) =>
             ({ ...designacaoBase, ...campos }) as unknown as DesignacaoResponse;
 
-        it("usa a descrição cadastrada do cargo da vaga, em maiúsculo, em CARGO e CARGO_DESIGNACAO", () => {
+        it("usa a descrição cadastrada do cargo da vaga, em CARGO e CARGO_DESIGNACAO", () => {
             const result = montar(designacaoBase);
-            expect(result.CARGO).toBe("COORDENADOR PEDAGÓGICO");
-            expect(result.CARGO_DESIGNACAO).toBe("COORDENADOR PEDAGÓGICO");
+            expect(result.CARGO).toBe("Coordenador Pedagógico");
+            expect(result.CARGO_DESIGNACAO).toBe("Coordenador Pedagógico");
         });
 
         it("usa titular_codigo_cargo_base em CARGO quando a designação antiga não tem cargo_vaga", () => {
-            expect(montar(com({ cargo_vaga: null, titular_codigo_cargo_base: 3360 })).CARGO).toBe("DIRETOR DE ESCOLA");
+            expect(montar(com({ cargo_vaga: null, titular_codigo_cargo_base: 3360 })).CARGO).toBe("Diretor de Escola");
         });
 
         it("indica cargo não cadastrado em CARGO e CARGO_INDICADO, sem categoria", () => {
@@ -99,25 +99,25 @@ describe("montarDadosTextoSeiInsubsistencia", () => {
             expect(result.CARGO_INDICADO).toBe(CARGO_NAO_CADASTRADO);
         });
 
-        it("monta CARGO_INDICADO com a categoria em maiúsculo após o cargo base de professor", () => {
-            expect(montar(designacaoBase).CARGO_INDICADO).toBe("PROFESSOR DE EDUCAÇÃO INFANTIL - CATEGORIA 3");
+        it("monta CARGO_INDICADO com a categoria após o cargo base de professor", () => {
+            expect(montar(designacaoBase).CARGO_INDICADO).toBe("Professor de Educação Infantil - Categoria 3");
             expect(montar(com({ indicado_categoria: "a" })).CARGO_INDICADO).toBe(
-                "PROFESSOR DE EDUCAÇÃO INFANTIL - CATEGORIA A"
+                "Professor de Educação Infantil - Categoria A"
             );
         });
 
         it("não exibe categoria quando o cargo base do indicado não é de professor", () => {
-            expect(montar(com({ indicado_codigo_cargo_base: 3360 })).CARGO_INDICADO).toBe("DIRETOR DE ESCOLA");
+            expect(montar(com({ indicado_codigo_cargo_base: 3360 })).CARGO_INDICADO).toBe("Diretor de Escola");
         });
 
         it("monta CARGO_INDICADO com o sobreposto gravado na designação, sem categoria", () => {
             const designacao = com({ indicado_codigo_cargo_sobreposto: 3085, indicado_possui_cargo_sobreposto: true });
-            expect(montar(designacao).CARGO_INDICADO).toBe("ASSISTENTE DE DIRETOR DE ESCOLA");
+            expect(montar(designacao).CARGO_INDICADO).toBe("Assistente de Diretor de Escola");
         });
 
         it("não trata função/atividade como sobreposto em CARGO_INDICADO", () => {
             const designacao = com({ indicado_codigo_cargo_sobreposto: 3085, indicado_possui_cargo_sobreposto: false });
-            expect(montar(designacao).CARGO_INDICADO).toBe("PROFESSOR DE EDUCAÇÃO INFANTIL - CATEGORIA 3");
+            expect(montar(designacao).CARGO_INDICADO).toBe("Professor de Educação Infantil - Categoria 3");
         });
     });
 });

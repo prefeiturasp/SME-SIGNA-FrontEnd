@@ -12,8 +12,10 @@ import Designacao from "@/assets/icons/Designacao";
 import { useDesignacaoContext } from "../DesignacaoContext";
 import {
   codigosCargosTextoSeiDesignacao,
+  codigoCargoASerOcupado,
   montarDadosTextoSeiDesignacao,
 } from "@/utils/designacao/montarDadosTextoSei";
+import { codigoCargoTextoSei } from "@/utils/portarias/cargoIndicado";
 import { MENSAGEM_ERRO_DESCRICOES_CARGOS } from "@/hooks/useBuscarDescricoesCargosBase";
 import { useBuscarDescricoesCargosParaPortaria } from "@/hooks/useBuscarDescricoesCargosParaPortaria";
 import { mapTipoVagaParaTipoCargo } from "@/utils/portarias/tipoCargo";
@@ -132,6 +134,7 @@ export default function DesignacoesPasso3() {
         indicado_codigo_ue_cargo_base: paraCodigoUe(servidorIndicado?.cd_ue_cargo_base),
         indicado_codigo_ue_lotacao: paraCodigoUe(servidorIndicado?.cd_ue_lotacao),
         indicado_possui_cargo_sobreposto: servidorIndicado?.possui_cargo_sobreposto ?? false,
+        codigo_cargo: codigoCargoTextoSei(codigoCargoASerOcupado(formDesignacaoData)),
         dados,
       });
 

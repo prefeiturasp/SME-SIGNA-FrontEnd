@@ -16,7 +16,7 @@ import {
 import { codigoCargoDoTitular, codigoCargoVagoSelecionado } from "@/utils/designacao/mapearPayload";
 
 // Mesma regra do passo 2: no cargo disponível, a vaga é o cargo do titular.
-function codigoCargoASerOcupado(data: FormDesignacaoEServidorIndicado | null | undefined): CodigoCargo {
+export function codigoCargoASerOcupado(data: FormDesignacaoEServidorIndicado | null | undefined): CodigoCargo {
     if (data?.tipo_cargo === "vago") {
         return codigoCargoVagoSelecionado(data.cargo_vago_selecionado);
     }

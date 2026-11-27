@@ -3,9 +3,11 @@
 import { postWithAuth } from "@/lib/serverRequest";
 
 /**
- * Códigos das unidades que o backend usa para trocar `UNIDADE` e
- * `UNIDADE_PROPONENTE` pelo nome oficial cadastrado. Sem eles, ou se a
- * unidade não estiver cadastrada, vale o nome enviado em `dados`.
+ * Códigos das unidades que o backend usa para trocar `UNIDADE`,
+ * `UNIDADE_PROPONENTE` e `DRE` pelo nome oficial cadastrado e montar
+ * `NA_UNIDADE`/`NA_UNIDADE_PROPONENTE`. Sem eles, ou se a unidade não
+ * estiver cadastrada, vale o nome enviado em `dados`. O backend também
+ * preenche `EH` com `codigo_hierarquico`.
  */
 export interface CodigosUnidadesTextoSei {
   /** EH da unidade proponente. */
@@ -23,6 +25,8 @@ export interface TextoSeiPreviewPayload extends CodigosUnidadesTextoSei {
   tipo_portaria: string;
   tipo_ato_pai?: string;
   tipo_cargo: string;
+  /** Código EOL do cargo a ser ocupado: o backend preenche `PROVIMENTO` com o de Gestão de cargos base. */
+  codigo_cargo?: string;
   dados: Record<string, string>;
 }
 
