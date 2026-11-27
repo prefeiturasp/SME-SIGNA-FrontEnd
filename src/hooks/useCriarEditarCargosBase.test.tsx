@@ -22,6 +22,8 @@ const {
   formResetMock,
   formWatchMock,
   formTriggerMock,
+  formGetValuesMock,
+  formSetValueMock,
   invalidateQueriesMock,
 } = vi.hoisted(() => ({
   useFormMock: vi.fn(),
@@ -42,6 +44,8 @@ const {
   formResetMock: vi.fn(),
   formWatchMock: vi.fn(),
   formTriggerMock: vi.fn(),
+  formGetValuesMock: vi.fn(),
+  formSetValueMock: vi.fn(),
   invalidateQueriesMock: vi.fn(),
 }));
 vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -109,6 +113,8 @@ const payloadBase: createFormSchemaCargosBaseData = {
 describe("hooks/useCriarEditarCargosBase", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    formGetValuesMock.mockReset();
+    formSetValueMock.mockReset();
     formWatchMock.mockImplementation((name: string) => {
       if (name === "quantidade_maxima_de_dias_de_licenca") {
         return "15";
@@ -125,6 +131,8 @@ describe("hooks/useCriarEditarCargosBase", () => {
       reset: formResetMock,
       watch: formWatchMock,
       trigger: formTriggerMock,
+      getValues: formGetValuesMock,
+      setValue: formSetValueMock,
       handleSubmit: vi.fn(),
     });
     useBuscarCargosBaseMock.mockReturnValue({
@@ -277,13 +285,155 @@ describe("hooks/useCriarEditarCargosBase", () => {
       data_fim_periodo: new Date(2026, 0, 31, 23, 59, 59, 999),
     };
 
-    renderHook(() => useCriarEditarCargosBase(null, customDefaults));
+    renderHook(() => useCriarEditarCargosBase(null, undefined, customDefaults));
 
     expect(useFormMock).toHaveBeenCalledWith(
       expect.objectContaining({
         defaultValues: customDefaults,
       }),
     );
+  });
+
+  it("pré-seleciona o cargo recebido por parâmetro", () => {
+    renderHook(() => useCriarEditarCargosBase(null, "3360"));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "3360" }),
+      }),
+    );
+  });
+
+  it("mantém os demais valores padrão ao pré-selecionar o cargo", () => {
+    renderHook(() => useCriarEditarCargosBase(null, "3360"));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: {
+          grupamento: "",
+          codigo_cargo: "3360",
+          descricao_resumida: "",
+          descricao_completa: "",
+          descricao_eol: "",
+          provimento: "",
+          situacao_funcional: "",
+          status: "",
+          utilizado_para_funcoes: false,
+          utilizado_para_designacoes: false,
+          utilizado_para_ste: false,
+          utilizado_para_permutas: false,
+          cargo_base_ficticio: false,
+          testar_laudo: false,
+          pesquisar_licencas_no_sigpec: false,
+          quantidade_maxima_de_dias_de_licenca: "0",
+          permite_substituicao: false,
+          possui_periodo_fechado: false,
+          data_fim_periodo: null,
+        },
+      }),
+    );
+  });
+
+  it("sobrepõe o código padrão quando recebe codigoCargo junto dos defaults", () => {
+    const customDefaults: createFormSchemaCargosBaseData = {
+      grupamento: "2",
+      codigo_cargo: "9",
+      descricao_resumida: "Resumo",
+      descricao_completa: "Completa",
+      descricao_eol: "Completa",
+      situacao_funcional: "1",
+      status: "3",
+      utilizado_para_funcoes: true,
+      utilizado_para_designacoes: true,
+      utilizado_para_ste: true,
+      utilizado_para_permutas: false,
+      cargo_base_ficticio: true,
+      testar_laudo: false,
+      pesquisar_licencas_no_sigpec: true,
+      quantidade_maxima_de_dias_de_licenca: "10",
+      permite_substituicao: true,
+      possui_periodo_fechado: true,
+      data_fim_periodo: null,
+    };
+
+    renderHook(() => useCriarEditarCargosBase(null, "3360", customDefaults));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: { ...customDefaults, codigo_cargo: "3360" },
+      }),
+    );
+  });
+
+  it("ignora codigoCargo vazio e mantém o código padrão", () => {
+    renderHook(() => useCriarEditarCargosBase(null, ""));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "" }),
+      }),
+    );
+  });
+
+  it("preenche as descrições com o nome do cargo recebido pela querystring", () => {
+    useBuscarCargosBaseMock.mockReturnValue({
+      data: [
+        { codigoCargo: 3360, nomeCargo: "DIRETOR DE ESCOLA" },
+        { codigoCargo: 10, nomeCargo: "Cargo 10" },
+      ],
+      isLoading: false,
+    });
+
+    renderHook(() => useCriarEditarCargosBase(null, "3360"));
+
+    expect(formSetValueMock).toHaveBeenCalledWith("descricao_completa", "DIRETOR DE ESCOLA", {
+      shouldValidate: true,
+    });
+    expect(formSetValueMock).toHaveBeenCalledWith("descricao_eol", "DIRETOR DE ESCOLA", {
+      shouldValidate: true,
+    });
+  });
+
+  it("não sobrescreve descrições já preenchidas com o cargo da querystring", () => {
+    useBuscarCargosBaseMock.mockReturnValue({
+      data: [{ codigoCargo: 3360, nomeCargo: "DIRETOR DE ESCOLA" }],
+      isLoading: false,
+    });
+    formGetValuesMock.mockImplementation((name: string) =>
+      name === "descricao_completa" ? "Descrição digitada" : "EOL digitada"
+    );
+
+    renderHook(() => useCriarEditarCargosBase(null, "3360"));
+
+    expect(formSetValueMock).not.toHaveBeenCalled();
+  });
+
+  it("não preenche as descrições quando o cargo da querystring não está na lista do EOL", () => {
+    useBuscarCargosBaseMock.mockReturnValue({
+      data: [{ codigoCargo: 10, nomeCargo: "Cargo 10" }],
+      isLoading: false,
+    });
+
+    renderHook(() => useCriarEditarCargosBase(null, "9999"));
+
+    expect(formSetValueMock).not.toHaveBeenCalled();
+  });
+
+  it("não preenche as descrições na edição, pois o cargo salvo já as traz", () => {
+    useBuscarCargosBaseMock.mockReturnValue({
+      data: [{ codigoCargo: 3360, nomeCargo: "DIRETOR DE ESCOLA" }],
+      isLoading: false,
+    });
+
+    renderHook(() => useCriarEditarCargosBase(44, "3360"));
+
+    expect(formSetValueMock).not.toHaveBeenCalled();
+  });
+
+  it("não preenche as descrições quando não recebe codigoCargo", () => {
+    renderHook(() => useCriarEditarCargosBase());
+
+    expect(formSetValueMock).not.toHaveBeenCalled();
   });
 
   it("faz reset do form quando cargoBase é carregado para edição", () => {

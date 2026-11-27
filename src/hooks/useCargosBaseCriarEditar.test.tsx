@@ -13,6 +13,8 @@ const {
   errorNotificationMock,
   formWatchMock,
   formTriggerMock,
+  formGetValuesMock,
+  formSetValueMock,
 } = vi.hoisted(() => ({
   useFormMock: vi.fn(),
   formResetMock: vi.fn(),
@@ -22,6 +24,8 @@ const {
   errorNotificationMock: vi.fn(),
   formWatchMock: vi.fn(),
   formTriggerMock: vi.fn(),
+  formGetValuesMock: vi.fn(),
+  formSetValueMock: vi.fn(),
 }));
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
@@ -96,6 +100,8 @@ describe("useCriarEditarCargosBase", () => {
       reset: formResetMock,
       watch: formWatchMock,
       trigger: formTriggerMock,
+      getValues: formGetValuesMock,
+      setValue: formSetValueMock,
       mockedForm: true,
     });
 
@@ -146,6 +152,8 @@ describe("useCriarEditarCargosBase", () => {
       reset: formResetMock,
       watch: formWatchMock,
       trigger: formTriggerMock,
+      getValues: formGetValuesMock,
+      setValue: formSetValueMock,
       mockedForm: true,
     });
     expect(result.current.CargosBaseOpcoes).toEqual([{ codigoCargo: 10, nomeCargo: "Cargo 10" }]);
@@ -176,11 +184,31 @@ describe("useCriarEditarCargosBase", () => {
       data_fim_periodo: new Date(2026, 0, 31),
     };
 
-    renderHook(() => useCriarEditarCargosBase(null, customDefaults));
+    renderHook(() => useCriarEditarCargosBase(null, undefined, customDefaults));
 
     expect(useFormMock).toHaveBeenCalledWith(
       expect.objectContaining({
         defaultValues: customDefaults,
+      }),
+    );
+  });
+
+  it("pré-seleciona o cargo recebido por parâmetro", () => {
+    renderHook(() => useCriarEditarCargosBase(null, "3360"));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "3360" }),
+      }),
+    );
+  });
+
+  it("ignora codigoCargo vazio e mantém o código padrão", () => {
+    renderHook(() => useCriarEditarCargosBase(null, ""));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "" }),
       }),
     );
   });

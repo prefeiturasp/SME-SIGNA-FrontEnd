@@ -4,7 +4,7 @@ import createFormSchemaCargosBase, { createFormSchemaCargosBaseData, editFormSch
 import { useBuscarCargosBase, useBuscarCargosBaseById } from "./useBuscarCargosBase";
 import { useRouter } from "next/navigation";
 import { useAppNotification } from "@/components/providers/NotificationProvider";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import dayjs from "dayjs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { criarCargosBaseAction, editarCargosBaseAction } from "@/actions/cargos-base";
@@ -105,7 +105,7 @@ export const cargoBaseParaFormulario = (
   };
 };
 
-export function useCriarEditarCargosBase(id: number | null = null, defaultValues: createFormSchemaCargosBaseData = defaultValuesCreateEdit) {
+export function useCriarEditarCargosBase(id: number | null = null, codigoCargo: string | undefined = undefined, defaultValues: createFormSchemaCargosBaseData = defaultValuesCreateEdit) {
 
   const router = useRouter();
   const notification = useAppNotification();
@@ -141,9 +141,16 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
 
   const isPending = criarCargosBase.isPending || editarCargosBase.isPending;
 
+  // O cargo escolhido na listagem chega por `?codigo_cargo=...` e já entra como
+  // valor inicial do formulário de cadastro.
+  const valoresIniciais = useMemo<createFormSchemaCargosBaseData>(
+    () => ({ ...defaultValues, codigo_cargo: codigoCargo || defaultValues.codigo_cargo }),
+    [codigoCargo, defaultValues]
+  );
+
   const form = useForm<createFormSchemaCargosBaseData>({
     resolver: zodResolver((id ? editFormSchemaCargosBase : createFormSchemaCargosBase) as typeof createFormSchemaCargosBase),
-    defaultValues: { ...defaultValues },
+    defaultValues: valoresIniciais,
     mode: "onChange",
   });
 
@@ -152,6 +159,31 @@ export function useCriarEditarCargosBase(id: number | null = null, defaultValues
       form.reset(cargoBaseParaFormulario(cargoBase));
     }
   }, [cargoBase, form]);
+
+  // O código pode chegar pela querystring antes da lista do EOL carregar. Quando
+  // a lista chega, o nome do cargo preenche as descrições — mesmo efeito da
+  // seleção manual no combobox — sem sobrescrever algo já digitado pelo usuário.
+  const descricoesDoCargoDaUrlAplicadas = useRef(false);
+
+  useEffect(() => {
+    if (id || !codigoCargo || descricoesDoCargoDaUrlAplicadas.current) return;
+
+    const nomeCargo = cargosEolDisponiveis.find(
+      (cargo) => cargo.codigoCargo.toString() === codigoCargo
+    )?.nomeCargo;
+
+    if (!nomeCargo) return;
+
+    descricoesDoCargoDaUrlAplicadas.current = true;
+
+    if (!form.getValues("descricao_completa")) {
+      form.setValue("descricao_completa", nomeCargo, { shouldValidate: true });
+    }
+
+    if (!form.getValues("descricao_eol")) {
+      form.setValue("descricao_eol", nomeCargo, { shouldValidate: true });
+    }
+  }, [id, codigoCargo, cargosEolDisponiveis, form]);
 
   useEffect(() => {
     if (id && isErrorCargoBase) {
