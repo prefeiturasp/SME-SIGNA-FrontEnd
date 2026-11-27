@@ -1,4 +1,4 @@
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import createFormSchemaCargosBase, { createFormSchemaCargosBaseData, editFormSchemaCargosBase } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
 import { useBuscarCargosBase, useBuscarCargosBaseById } from "./useBuscarCargosBase";
@@ -7,10 +7,27 @@ import { useAppNotification } from "@/components/providers/NotificationProvider"
 import { useEffect, useMemo, useRef } from "react";
 import dayjs from "dayjs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { criarCargosBaseAction, editarCargosBaseAction } from "@/actions/cargos-base";
+import { criarCargosBaseAction, editarCargosBaseAction, type SalvarCargoBaseResult } from "@/actions/cargos-base";
 import { CargosBaseCriarEditar, CargosBaseResponse } from "@/types/gestao";
+import type { ErroCampoModulo } from "@/types/modulo-cargo";
+import {
+  agruparErrosModuloPorCampo,
+  moduloFormParaPayload,
+  moduloFormVazio,
+  moduloParaFormulario,
+} from "@/utils/gestao/moduloCargo";
 import { ICargoType } from "@/types/cargos";
 import { CHAVE_DESCRICAO_CARGO_BASE } from "./useBuscarDescricoesCargosBase";
+
+export class ErroSalvarCargoBase extends Error {
+  readonly errosModulo?: ErroCampoModulo[];
+
+  constructor(resultado: Extract<SalvarCargoBaseResult, { success: false }>) {
+    super(resultado.error);
+    this.name = "ErroSalvarCargoBase";
+    this.errosModulo = resultado.errosModulo;
+  }
+}
 
 export const useCriarCargosBase = () => {
   const queryClient = useQueryClient();
@@ -23,7 +40,7 @@ export const useCriarCargosBase = () => {
       const response = await criarCargosBaseAction(values);
 
       if (!response.success) {
-        throw new Error(response.error);
+        throw new ErroSalvarCargoBase(response);
       }
       return response.data;
     },
@@ -48,7 +65,7 @@ export const useEditarCargosBase = () => {
       const response = await editarCargosBaseAction(id, values);
 
       if (!response.success) {
-        throw new Error(response.error);
+        throw new ErroSalvarCargoBase(response);
       }
       return response.data;
     },
@@ -79,6 +96,7 @@ const defaultValuesCreateEdit: createFormSchemaCargosBaseData = {
   permite_substituicao: false,
   possui_periodo_fechado: false,
   data_fim_periodo: null,
+  modulo: moduloFormVazio(),
 };
 
 export const cargoBaseParaFormulario = (
@@ -102,6 +120,7 @@ export const cargoBaseParaFormulario = (
     data_fim_periodo,
     quantidade_maxima_de_dias_de_licenca:
       cargoBase.quantidade_maxima_de_dias_de_licenca?.toString() ?? "0",
+    modulo: moduloParaFormulario(cargoBase.modulo),
   };
 };
 
@@ -195,13 +214,21 @@ export function useCriarEditarCargosBase(id: number | null = null, codigoCargo: 
     }
   }, [id, isErrorCargoBase, notification]);
 
+  const aplicarErrosModulo = (errosModulo: ErroCampoModulo[]) => {
+    for (const { campo, mensagem } of agruparErrosModuloPorCampo(errosModulo)) {
+      form.setError(campo as Path<createFormSchemaCargosBaseData>, { type: "server", message: mensagem });
+    }
+  };
+
   const onSubmitForm = async (values: createFormSchemaCargosBaseData) => {
     try {
       const data_fim_periodo_formatada = values.data_fim_periodo ? dayjs(values.data_fim_periodo).format("YYYY-MM-DD") : null;
+      const { modulo: moduloFormulario, ...valoresSemModulo } = values;
+      const modulo = moduloFormulario ? moduloFormParaPayload(moduloFormulario) : undefined;
       let successMessage = "O cargo base foi criado.";
       if (id) {
-        const partialValues: Partial<createFormSchemaCargosBaseData> = {
-          ...values,
+        const partialValues: Partial<Omit<createFormSchemaCargosBaseData, "modulo">> = {
+          ...valoresSemModulo,
         };
 
         delete partialValues["descricao_eol"];
@@ -209,12 +236,20 @@ export function useCriarEditarCargosBase(id: number | null = null, codigoCargo: 
 
         await editarCargosBase.mutateAsync({
           id,
-          values: { ...partialValues, data_fim_periodo: data_fim_periodo_formatada},
+          values: {
+            ...partialValues,
+            data_fim_periodo: data_fim_periodo_formatada,
+            ...(modulo ? { modulo } : {}),
+          },
         });
         successMessage = "As alterações foram salvas.";
       } else {
         await criarCargosBase.mutateAsync({
-          values: { ...values, data_fim_periodo: data_fim_periodo_formatada},
+          values: {
+            ...valoresSemModulo,
+            data_fim_periodo: data_fim_periodo_formatada,
+            ...(modulo ? { modulo } : {}),
+          },
         });
       }
 
@@ -240,6 +275,10 @@ export function useCriarEditarCargosBase(id: number | null = null, codigoCargo: 
         description: message,
         clearPrevious: true,
       });
+
+      if (error instanceof ErroSalvarCargoBase && error.errosModulo?.length) {
+        aplicarErrosModulo(error.errosModulo);
+      }
     }
   };
 

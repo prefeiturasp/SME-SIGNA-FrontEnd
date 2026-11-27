@@ -2,13 +2,17 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cargoBaseParaFormulario,
+  ErroSalvarCargoBase,
   useCriarCargosBase,
   useCriarEditarCargosBase,
   useEditarCargosBase,
 } from "./useCriarEditarCargosBase";
 import createFormSchemaCargosBase, { createFormSchemaCargosBaseData, editFormSchemaCargosBase } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
 import { criarCargosBaseAction, editarCargosBaseAction } from "@/actions/cargos-base";
-import type { CargosBaseResponse } from "@/types/gestao";
+import type { CargosBaseCriarEditar, CargosBaseResponse } from "@/types/gestao";
+import type { ModuloCargo } from "@/types/modulo-cargo";
+import type { ModuloForm } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
+import { moduloFormVazio } from "@/utils/gestao/moduloCargo";
 
 const {
   useFormMock,
@@ -24,6 +28,7 @@ const {
   formTriggerMock,
   formGetValuesMock,
   formSetValueMock,
+  formSetErrorMock,
   invalidateQueriesMock,
 } = vi.hoisted(() => ({
   useFormMock: vi.fn(),
@@ -46,6 +51,7 @@ const {
   formTriggerMock: vi.fn(),
   formGetValuesMock: vi.fn(),
   formSetValueMock: vi.fn(),
+  formSetErrorMock: vi.fn(),
   invalidateQueriesMock: vi.fn(),
 }));
 vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -89,7 +95,31 @@ vi.mock("@/actions/cargos-base", () => ({
   editarCargosBaseAction: vi.fn(),
 }));
 
-const payloadBase: createFormSchemaCargosBaseData = {
+const moduloFormulario: ModuloForm = {
+  turmas: [
+    { valor_inicial: "1", valor_final: "10", valor_modulo: "2" },
+    { valor_inicial: "", valor_final: "", valor_modulo: "" },
+  ],
+  turnos_diurnos: [{ valor_inicial: "", valor_final: "", valor_modulo: "" }],
+  turnos_vespertinos: [],
+  turnos_noturnos: [],
+  dre: [{ valor_inicial: "0", valor_final: "3", valor_modulo: "1" }],
+  tipos_unidade_educacional: [
+    { tipos_ue: ["EMEF", "EMEFEI"], valor_modulo: "2" },
+    { tipos_ue: [], valor_modulo: "" },
+  ],
+};
+
+const moduloPayload: ModuloCargo = {
+  turmas: [{ valor_inicial: 1, valor_final: 10, valor_modulo: 2 }],
+  turnos_diurnos: [],
+  turnos_vespertinos: [],
+  turnos_noturnos: [],
+  dre: [{ valor_inicial: 0, valor_final: 3, valor_modulo: 1 }],
+  tipos_unidade_educacional: [{ tipos_ue: ["EMEF", "EMEFEI"], valor_modulo: 2 }],
+};
+
+const camposBase: Omit<CargosBaseCriarEditar, "modulo"> = {
   codigo_cargo: "1",
   grupamento: "2",
   descricao_resumida: "Resumo",
@@ -109,6 +139,10 @@ const payloadBase: createFormSchemaCargosBaseData = {
   possui_periodo_fechado: false,
   data_fim_periodo: null,
 };
+
+const payloadBase: createFormSchemaCargosBaseData = { ...camposBase, data_fim_periodo: null, modulo: moduloFormulario };
+
+const valoresApi: CargosBaseCriarEditar = { ...camposBase, modulo: moduloPayload };
 
 describe("hooks/useCriarEditarCargosBase", () => {
   beforeEach(() => {
@@ -133,6 +167,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
       trigger: formTriggerMock,
       getValues: formGetValuesMock,
       setValue: formSetValueMock,
+      setError: formSetErrorMock,
       handleSubmit: vi.fn(),
     });
     useBuscarCargosBaseMock.mockReturnValue({
@@ -152,14 +187,14 @@ describe("hooks/useCriarEditarCargosBase", () => {
     });
 
     const { result } = renderHook(() => useCriarCargosBase());
-    const response = await result.current.mutateAsync({ values: { ...payloadBase, data_fim_periodo: payloadBase.data_fim_periodo?.toISOString().split("T")[0] ?? null } });
+    const response = await result.current.mutateAsync({ values: valoresApi });
 
     expect(useMutationMock).toHaveBeenCalledWith(
       expect.objectContaining({
         mutationFn: expect.any(Function),
       }),
     );
-    expect(criarCargosBaseAction).toHaveBeenCalledWith(payloadBase);
+    expect(criarCargosBaseAction).toHaveBeenCalledWith(valoresApi);
     expect(response).toEqual({ id: 123 });
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["get-cargos"] });
   });
@@ -171,7 +206,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
     });
 
     const { result } = renderHook(() => useCriarCargosBase());
-    await expect(result.current.mutateAsync({ values: { ...payloadBase, data_fim_periodo: payloadBase.data_fim_periodo?.toISOString().split("T")[0] ?? null } })).rejects.toThrow("erro ao criar");
+    await expect(result.current.mutateAsync({ values: valoresApi })).rejects.toThrow("erro ao criar");
   });
 
   it("configura useEditarCargosBase e retorna dados no sucesso", async () => {
@@ -180,7 +215,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
       data: { id: 7 } as CargosBaseResponse,
     });
 
-    const values: Partial<createFormSchemaCargosBaseData> = { grupamento: "DOCENTES" };
+    const values: Partial<CargosBaseCriarEditar> = { grupamento: "DOCENTES" };
     const { result } = renderHook(() => useEditarCargosBase());
     const response = await result.current.mutateAsync({ id: 7, values });
 
@@ -228,6 +263,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
           permite_substituicao: false,
           possui_periodo_fechado: false,
           data_fim_periodo: null,
+          modulo: moduloFormVazio(),
         },
         mode: "onChange",
       }),
@@ -283,6 +319,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
       permite_substituicao: true,
       possui_periodo_fechado: true,
       data_fim_periodo: new Date(2026, 0, 31, 23, 59, 59, 999),
+      modulo: moduloFormVazio(),
     };
 
     renderHook(() => useCriarEditarCargosBase(null, undefined, customDefaults));
@@ -329,6 +366,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
           permite_substituicao: false,
           possui_periodo_fechado: false,
           data_fim_periodo: null,
+          modulo: moduloFormVazio(),
         },
       }),
     );
@@ -354,6 +392,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
       permite_substituicao: true,
       possui_periodo_fechado: true,
       data_fim_periodo: null,
+      modulo: moduloFormVazio(),
     };
 
     renderHook(() => useCriarEditarCargosBase(null, "3360", customDefaults));
@@ -470,6 +509,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
       ...cargoBase,
       data_fim_periodo: new Date("2026/01/31"),
       quantidade_maxima_de_dias_de_licenca: "30",
+      modulo: moduloFormVazio(),
     });
   });
 
@@ -504,6 +544,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
       codigo_cargo: "",
       provimento: "",
       quantidade_maxima_de_dias_de_licenca: "0",
+      modulo: moduloFormVazio(),
     });
   });
 
@@ -627,7 +668,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
       await result.current.onSubmitForm(payloadBase);
     });
 
-    expect(criarCargosBaseAction).toHaveBeenCalledWith(payloadBase);
+    expect(criarCargosBaseAction).toHaveBeenCalledWith(valoresApi);
     expect(successNotificationMock).toHaveBeenCalledWith({
       title: "Tudo certo por aqui!",
       description: "O cargo base foi criado.",
@@ -659,6 +700,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
       permite_substituicao: false,
       possui_periodo_fechado: false,
       data_fim_periodo: null,
+      modulo: moduloPayload,
     };
 
     await act(async () => {
@@ -841,7 +883,7 @@ describe("hooks/useCriarEditarCargosBase", () => {
 describe("cargoBaseParaFormulario", () => {
   const respostaApi = (campos: Record<string, unknown>) =>
     ({
-      ...payloadBase,
+      ...valoresApi,
       id: 60,
       codigo_cargo: 3360,
       quantidade_maxima_de_dias_de_licenca: 30,
@@ -903,5 +945,120 @@ describe("cargoBaseParaFormulario", () => {
     const valores = cargoBaseParaFormulario(semPeriodo as CargosBaseResponse);
 
     expect(valores.possui_periodo_fechado).toBe(false);
+  });
+});
+
+describe("useCriarEditarCargosBase - módulo do cargo", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    formWatchMock.mockReturnValue(undefined);
+    useFormMock.mockReturnValue({
+      reset: formResetMock,
+      trigger: formTriggerMock,
+      getValues: formGetValuesMock,
+      setValue: formSetValueMock,
+      setError: formSetErrorMock,
+    });
+    useBuscarCargosBaseMock.mockReturnValue({ data: [], isLoading: false });
+    useBuscarCargosBaseByIdMock.mockReturnValue({ data: undefined, isLoading: false });
+  });
+
+  it("envia o módulo convertido no cadastro, sem as linhas vazias", async () => {
+    vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({ success: true, data: { id: 1 } as CargosBaseResponse });
+    const { result } = renderHook(() => useCriarEditarCargosBase());
+
+    await act(async () => {
+      await result.current.onSubmitForm(payloadBase);
+    });
+
+    expect(criarCargosBaseAction).toHaveBeenCalledWith(valoresApi);
+  });
+
+  it("envia o módulo completo na edição", async () => {
+    vi.mocked(editarCargosBaseAction).mockResolvedValueOnce({ success: true, data: { id: 44 } as CargosBaseResponse });
+    const { result } = renderHook(() => useCriarEditarCargosBase(44));
+
+    await act(async () => {
+      await result.current.onSubmitForm(payloadBase);
+    });
+
+    const [, valores] = vi.mocked(editarCargosBaseAction).mock.calls[0];
+    expect(valores.modulo).toEqual(moduloPayload);
+  });
+
+  it("aplica os erros do módulo nos campos", async () => {
+    vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({
+      success: false,
+      error: "Existem campos inválidos no módulo do cargo. Verifique os campos destacados.",
+      errosModulo: [
+        { campo: "modulo.turmas.0.valor_inicial", mensagem: "Faixa sobreposta.", codigo: "faixa_sobreposta" },
+        { campo: "modulo.tipos_unidade_educacional.0.tipos_ue", mensagem: "EMEF repetido." },
+        { campo: "modulo.tipos_unidade_educacional.0.tipos_ue", mensagem: "CEI repetido." },
+        { campo: "modulo", mensagem: "Informe ao menos uma faixa." },
+      ],
+    });
+    const { result } = renderHook(() => useCriarEditarCargosBase());
+
+    await act(async () => {
+      await result.current.onSubmitForm(payloadBase);
+    });
+
+    expect(formSetErrorMock).toHaveBeenCalledWith("modulo.turmas.0.valor_inicial", {
+      type: "server",
+      message: "Faixa sobreposta.",
+    });
+    expect(formSetErrorMock).toHaveBeenCalledWith("modulo.tipos_unidade_educacional.0.tipos_ue", {
+      type: "server",
+      message: "EMEF repetido. CEI repetido.",
+    });
+    expect(formSetErrorMock).toHaveBeenCalledWith("modulo.root", {
+      type: "server",
+      message: "Informe ao menos uma faixa.",
+    });
+    expect(errorNotificationMock).toHaveBeenCalledWith({
+      title: "Erro!",
+      description: "Existem campos inválidos no módulo do cargo. Verifique os campos destacados.",
+      clearPrevious: true,
+    });
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it("não marca erro do módulo quando a falha é de outro campo", async () => {
+    vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({ success: false, error: "Código já cadastrado." });
+    const { result } = renderHook(() => useCriarEditarCargosBase());
+
+    await act(async () => {
+      await result.current.onSubmitForm(payloadBase);
+    });
+
+    expect(formSetErrorMock).not.toHaveBeenCalled();
+  });
+
+  it("lança ErroSalvarCargoBase com os erros do módulo", async () => {
+    const errosModulo = [{ campo: "modulo", mensagem: "Módulo obrigatório." }];
+    vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({ success: false, error: "Módulo obrigatório.", errosModulo });
+    const { result } = renderHook(() => useCriarCargosBase());
+
+    const erro = await result.current.mutateAsync({ values: valoresApi }).catch((e: unknown) => e);
+
+    expect(erro).toBeInstanceOf(ErroSalvarCargoBase);
+    expect((erro as ErroSalvarCargoBase).errosModulo).toEqual(errosModulo);
+  });
+
+  it("carrega o módulo salvo no formulário de edição", () => {
+    const valores = cargoBaseParaFormulario({
+      ...valoresApi,
+      id: 70,
+      modulo: moduloPayload,
+    } as CargosBaseResponse);
+
+    expect(valores.modulo).toEqual({
+      turmas: [{ valor_inicial: "1", valor_final: "10", valor_modulo: "2" }],
+      turnos_diurnos: [{ valor_inicial: "", valor_final: "", valor_modulo: "" }],
+      turnos_vespertinos: [{ valor_inicial: "", valor_final: "", valor_modulo: "" }],
+      turnos_noturnos: [{ valor_inicial: "", valor_final: "", valor_modulo: "" }],
+      dre: [{ valor_inicial: "0", valor_final: "3", valor_modulo: "1" }],
+      tipos_unidade_educacional: [{ tipos_ue: ["EMEF", "EMEFEI"], valor_modulo: "2" }],
+    });
   });
 });

@@ -242,6 +242,25 @@ describe("Página de cadastro de cargo base", () => {
     expect(onSubmitFormMock).toHaveBeenCalledWith({ enviado: true });
   });
 
+  it("volta para o passo do módulo quando o envio é inválido por erro no módulo", async () => {
+    handleSubmitMock.mockImplementationOnce(
+      (_onValid: OnValid, onInvalid?: OnInvalid) => (event?: Event) => {
+        event?.preventDefault();
+        onInvalid?.({ modulo: { turmas: [{ valor_final: { message: "Campo obrigatório." } }] } });
+      },
+    );
+    render(<CadastrarCargoBase />);
+
+    await clicarProximo();
+    await clicarProximo();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("botao-cadastrar-cargo"));
+    });
+
+    expect(passoAtual()).toBe("2");
+  });
+
   it("enter antes do último passo não envia e apenas avança", async () => {
     const { container } = render(<CadastrarCargoBase />);
 

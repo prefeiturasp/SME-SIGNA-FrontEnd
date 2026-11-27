@@ -32,10 +32,12 @@ const CAMPOS_PASSO_UTILIZACAO: CampoCargoBase[] = [
   "data_fim_periodo",
 ];
 
+const CAMPOS_PASSO_MODULO: CampoCargoBase[] = ["modulo"];
+
 const CAMPOS_POR_PASSO: CampoCargoBase[][] = [
   CAMPOS_PASSO_INFORMACOES,
   CAMPOS_PASSO_UTILIZACAO,
-  [],
+  CAMPOS_PASSO_MODULO,
 ];
 
 const ULTIMO_PASSO = CAMPOS_POR_PASSO.length - 1;
@@ -61,7 +63,7 @@ export default function CriarEditarCargoBase() {
 
   const avancarPasso = async () => {
     const campos = CAMPOS_POR_PASSO[passoAtual];
-    const valido = campos.length === 0 ? true : await form.trigger(campos);
+    const valido = await form.trigger(campos);
     if (valido) {
       setPassoAtual((passo) => Math.min(passo + 1, ULTIMO_PASSO));
     }
