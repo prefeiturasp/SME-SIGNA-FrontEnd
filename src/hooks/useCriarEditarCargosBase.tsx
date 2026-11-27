@@ -124,7 +124,7 @@ export const cargoBaseParaFormulario = (
   };
 };
 
-export function useCriarEditarCargosBase(id: number | null = null, codigoCargo: string | undefined = undefined, defaultValues: createFormSchemaCargosBaseData = defaultValuesCreateEdit) {
+export function useCriarEditarCargosBase(id: number | null = null, codigoCargo?: string, defaultValues: createFormSchemaCargosBaseData = defaultValuesCreateEdit) {
 
   const router = useRouter();
   const notification = useAppNotification();
