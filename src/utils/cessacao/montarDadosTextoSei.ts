@@ -46,6 +46,7 @@ export function montarDadosTextoSeiCessacao(
         UNIDADE_PROPONENTE: nameToCamelCaseUe(
             designacao?.unidade_proponente ?? ""
         ),
+        DRE: designacao?.dre_nome ?? "",
         TIPO_DE_CARGO: "",
         DATA_INICIAL: formatarDataPtBr(cessacao.data_inicio),
         PERIODO: "",

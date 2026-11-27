@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import { moduloFormParaPayload, moduloFormVazio } from "@/utils/gestao/moduloCargo";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCriarEditarCargosBase } from "./useCriarEditarCargosBase";
 import createFormSchemaCargosBase, { createFormSchemaCargosBaseData } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
@@ -13,6 +14,8 @@ const {
   errorNotificationMock,
   formWatchMock,
   formTriggerMock,
+  formGetValuesMock,
+  formSetValueMock,
 } = vi.hoisted(() => ({
   useFormMock: vi.fn(),
   formResetMock: vi.fn(),
@@ -22,8 +25,10 @@ const {
   errorNotificationMock: vi.fn(),
   formWatchMock: vi.fn(),
   formTriggerMock: vi.fn(),
+  formGetValuesMock: vi.fn(),
+  formSetValueMock: vi.fn(),
 }));
-const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -33,6 +38,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("react-hook-form", () => ({
   useForm: useFormMock,
+  useWatch: ({ name }: { name: string }) => formWatchMock(name),
 }));
 
 vi.mock("@hookform/resolvers/zod", () => ({
@@ -47,6 +53,7 @@ vi.mock("@tanstack/react-query", () => ({
     mutationFn: (params: unknown) => Promise<unknown>;
     onSuccess?: () => void;
   }) => ({
+    isPending: false,
     mutateAsync: async (params: unknown) => {
       const result = await mutationFn(params);
       onSuccess?.();
@@ -66,11 +73,13 @@ vi.mock("./useBuscarCargosBase", () => ({
   useBuscarCargosBaseById: vi.fn(),
 }));
 
+const notificationMock = {
+  success: successNotificationMock,
+  error: errorNotificationMock,
+};
+
 vi.mock("@/components/providers/NotificationProvider", () => ({
-  useAppNotification: () => ({
-    success: successNotificationMock,
-    error: errorNotificationMock,
-  }),
+  useAppNotification: () => notificationMock,
 }));
 
 describe("useCriarEditarCargosBase", () => {
@@ -92,6 +101,8 @@ describe("useCriarEditarCargosBase", () => {
       reset: formResetMock,
       watch: formWatchMock,
       trigger: formTriggerMock,
+      getValues: formGetValuesMock,
+      setValue: formSetValueMock,
       mockedForm: true,
     });
 
@@ -133,6 +144,7 @@ describe("useCriarEditarCargosBase", () => {
           permite_substituicao: false,
           possui_periodo_fechado: false,
           data_fim_periodo: null,
+          modulo: moduloFormVazio(),
         },
         mode: "onChange",
       }),
@@ -142,6 +154,8 @@ describe("useCriarEditarCargosBase", () => {
       reset: formResetMock,
       watch: formWatchMock,
       trigger: formTriggerMock,
+      getValues: formGetValuesMock,
+      setValue: formSetValueMock,
       mockedForm: true,
     });
     expect(result.current.CargosBaseOpcoes).toEqual([{ codigoCargo: 10, nomeCargo: "Cargo 10" }]);
@@ -170,13 +184,34 @@ describe("useCriarEditarCargosBase", () => {
       permite_substituicao: true,
       possui_periodo_fechado: true,
       data_fim_periodo: new Date(2026, 0, 31),
+      modulo: moduloFormVazio(),
     };
 
-    renderHook(() => useCriarEditarCargosBase(null, customDefaults));
+    renderHook(() => useCriarEditarCargosBase(null, undefined, customDefaults));
 
     expect(useFormMock).toHaveBeenCalledWith(
       expect.objectContaining({
         defaultValues: customDefaults,
+      }),
+    );
+  });
+
+  it("pré-seleciona o cargo recebido por parâmetro", () => {
+    renderHook(() => useCriarEditarCargosBase(null, "3360"));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "3360" }),
+      }),
+    );
+  });
+
+  it("ignora codigoCargo vazio e mantém o código padrão", () => {
+    renderHook(() => useCriarEditarCargosBase(null, ""));
+
+    expect(useFormMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultValues: expect.objectContaining({ codigo_cargo: "" }),
       }),
     );
   });
@@ -213,8 +248,10 @@ describe("useCriarEditarCargosBase", () => {
 
     expect(formResetMock).toHaveBeenCalledWith({
       ...cargoBase,
+      provimento: "",
       data_fim_periodo: new Date("2026/01/31"),
       quantidade_maxima_de_dias_de_licenca: "20",
+      modulo: moduloFormVazio(),
     });
   });
 
@@ -245,13 +282,14 @@ describe("useCriarEditarCargosBase", () => {
       permite_substituicao: false,
       possui_periodo_fechado: false,
       data_fim_periodo: null,
+      modulo: moduloFormVazio(),
     };
 
     await act(async () => {
       await result.current.onSubmitForm(payload);
     });
 
-    expect(criarCargosBaseAction).toHaveBeenCalledWith(payload);
+    expect(criarCargosBaseAction).toHaveBeenCalledWith({ ...payload, modulo: moduloFormParaPayload(payload.modulo) });
     expect(successNotificationMock).toHaveBeenCalledWith({
       title: "Tudo certo por aqui!",
       description: "O cargo base foi criado.",
@@ -287,6 +325,7 @@ describe("useCriarEditarCargosBase", () => {
         permite_substituicao: false,
         possui_periodo_fechado: false,
         data_fim_periodo: null,
+        modulo: moduloFormVazio(),
       });
     });
 
@@ -324,6 +363,7 @@ describe("useCriarEditarCargosBase", () => {
       permite_substituicao: false,
       possui_periodo_fechado: false,
       data_fim_periodo: null,
+      modulo: moduloFormVazio(),
     };
 
     await act(async () => {
@@ -348,6 +388,7 @@ describe("useCriarEditarCargosBase", () => {
       permite_substituicao: false,
       possui_periodo_fechado: false,
       data_fim_periodo: null,
+      modulo: moduloFormParaPayload(moduloFormVazio()),
     });
     expect(successNotificationMock).toHaveBeenCalledWith({
       title: "Tudo certo por aqui!",
@@ -384,6 +425,7 @@ describe("useCriarEditarCargosBase", () => {
         permite_substituicao: false,
         possui_periodo_fechado: false,
         data_fim_periodo: null,
+        modulo: moduloFormVazio(),
       });
     });
 

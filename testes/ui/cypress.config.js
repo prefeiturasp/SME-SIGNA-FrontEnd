@@ -37,9 +37,8 @@ module.exports = defineConfig({
   e2e: {
     baseUrl: "https://qa-signa.sme.prefeitura.sp.gov.br",
 
-    specPattern: process.env.CI
-      ? ["cypress/e2e/**/*.feature", "!cypress/e2e/ui/*.feature"]
-      : "cypress/e2e/**/*.feature",
+    // No CI a seleção é feita pelas tags (env.tags) + filterSpecs.
+    specPattern: "cypress/e2e/**/*.feature",
     excludeSpecPattern: [
       "cypress/e2e/ui/consulta_rf.feature",
       // Retiradas do repositório (mantidas só localmente) — não executar.
@@ -63,7 +62,8 @@ module.exports = defineConfig({
       ? true
       : false,
     videoCompression: false,
-    screenshotOnRunFailure: true,
+    // Evidências (screenshot/vídeo) só localmente; no Jenkins (CI) apenas executa.
+    screenshotOnRunFailure: !process.env.CI,
 
     chromeWebSecurity: false,
     defaultCommandTimeout: 10000,
@@ -109,7 +109,15 @@ module.exports = defineConfig({
       API_RF_LOGIN: process.env.API_RF_LOGIN,
       API_PASSWORD: process.env.API_PASSWORD,
       API_EMAIL: process.env.API_EMAIL,
-      tags: process.env.CYPRESS_TAGS || "not @skip",
+      // Jenkins (CI) roda só a suíte enxuta: smoke de API + cenários de UI
+      // marcados com @esteira (somente leitura, sem gerar massa de dados —
+      // sistema ainda em QA/homologação e a execução é diária).
+      // Localmente roda tudo. CYPRESS_TAGS sobrescreve nos dois casos.
+      tags:
+        process.env.CYPRESS_TAGS ||
+        (process.env.CI
+          ? "((@api and @smoke) or @esteira) and not @skip"
+          : "not @skip"),
     },
 
     async setupNodeEvents(on, config) {

@@ -20,6 +20,11 @@ export type DadosCargoIndicado = {
     categoria?: string | null;
 };
 
+/** `codigo_cargo` da prévia do texto SEI: código normalizado, ou vazio. */
+export function codigoCargoTextoSei(codigo: CodigoCargo): string {
+    return normalizarCodigoCargo(codigo) ?? "";
+}
+
 /** Código como o backend grava em `codigo_cargo`; `null` quando não há código. */
 export function normalizarCodigoCargo(codigo: CodigoCargo): string | null {
     if (codigo === null || codigo === undefined) return null;
@@ -36,7 +41,8 @@ function descricaoCargoBase(codigo: CodigoCargo, descricoes: DescricoesCargosBas
     if (!(chave in descricoes)) {
         throw new Error(`A descrição do cargo ${chave} não foi carregada.`);
     }
-    return descricoes[chave]?.trim().toUpperCase() || null;
+    // Como está em Gestão de cargos base, igual à lauda.
+    return descricoes[chave]?.trim() || null;
 }
 
 function ehCargoProfessor(codigo: CodigoCargo): boolean {
@@ -64,7 +70,7 @@ export function codigoCargoIndicado(dados: DadosCargoIndicado): CodigoCargo {
  * como cargo sobreposto.
  *
  * Quando o cargo exibido é o cargo base de professor, a categoria vem logo
- * depois: "PROFESSOR DE EDUCAÇÃO INFANTIL - CATEGORIA 3".
+ * depois, como na lauda: "Professor de Educação Infantil - Categoria 3".
  */
 export function montarCargoIndicado(dados: DadosCargoIndicado, descricoes: DescricoesCargosBase): string {
     if (usaCargoSobreposto(dados)) {
@@ -76,7 +82,7 @@ export function montarCargoIndicado(dados: DadosCargoIndicado, descricoes: Descr
 
     const categoria = dados.categoria?.trim();
     if (categoria && ehCargoProfessor(dados.codigoCargoBase)) {
-        return `${cargoBase} - CATEGORIA ${categoria.toUpperCase()}`;
+        return `${cargoBase} - Categoria ${categoria.toUpperCase()}`;
     }
 
     return cargoBase;
@@ -101,7 +107,7 @@ function dadosCargoIndicadoDaDesignacao(designacao: DesignacaoResponse | undefin
  * o cargo da vaga. Designações antigas sem `cargo_vaga` caem no cargo base
  * do titular.
  */
-function codigoCargoDaDesignacao(designacao: DesignacaoResponse | undefined): CodigoCargo {
+export function codigoCargoDaDesignacao(designacao: DesignacaoResponse | undefined): CodigoCargo {
     return normalizarCodigoCargo(designacao?.cargo_vaga) ?? designacao?.titular_codigo_cargo_base;
 }
 

@@ -12,8 +12,10 @@ import Designacao from "@/assets/icons/Designacao";
 import { useDesignacaoContext } from "../DesignacaoContext";
 import {
   codigosCargosTextoSeiDesignacao,
+  codigoCargoASerOcupado,
   montarDadosTextoSeiDesignacao,
 } from "@/utils/designacao/montarDadosTextoSei";
+import { codigoCargoTextoSei } from "@/utils/portarias/cargoIndicado";
 import { MENSAGEM_ERRO_DESCRICOES_CARGOS } from "@/hooks/useBuscarDescricoesCargosBase";
 import { useBuscarDescricoesCargosParaPortaria } from "@/hooks/useBuscarDescricoesCargosParaPortaria";
 import { mapTipoVagaParaTipoCargo } from "@/utils/portarias/tipoCargo";
@@ -28,7 +30,7 @@ import formSchemaDesignacaoPasso3, { formSchemaDesignacaoPasso3Data } from "./sc
 import InformacoesAdicionais from "@/components/dashboard/Designacao/InformacoesAdicionais/InformacoesAdicionais";
 import { useAppNotification } from "@/components/providers/NotificationProvider";
 import { useFetchCargos } from "@/hooks/useCargos";
-import { getCargoVaga } from "@/utils/designacao/mapearPayload";
+import { getCargoVaga, paraCodigoUe } from "@/utils/designacao/mapearPayload";
 import {
   avaliarSubstituicaoDiretor,
   ErrosBackendSubstituicaoDiretor,
@@ -123,9 +125,16 @@ export default function DesignacoesPasso3() {
       }
 
       const dados = montarDadosTextoSeiDesignacao(formDesignacaoData, descricoes);
+      const { servidorIndicado } = formDesignacaoData;
       const result = await gerarPreviewTextoSeiAction({
         tipo_portaria: "DESIGNACAO",
         tipo_cargo: mapTipoVagaParaTipoCargo(formDesignacaoData.tipo_cargo),
+        codigo_hierarquico: paraCodigoUe(formDesignacaoData.codigo_hierarquico),
+        ue: paraCodigoUe(formDesignacaoData.ue),
+        indicado_codigo_ue_cargo_base: paraCodigoUe(servidorIndicado?.cd_ue_cargo_base),
+        indicado_codigo_ue_lotacao: paraCodigoUe(servidorIndicado?.cd_ue_lotacao),
+        indicado_possui_cargo_sobreposto: servidorIndicado?.possui_cargo_sobreposto ?? false,
+        codigo_cargo: codigoCargoTextoSei(codigoCargoASerOcupado(formDesignacaoData)),
         dados,
       });
 

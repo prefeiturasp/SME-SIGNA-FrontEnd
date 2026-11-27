@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import type { DesignacaoResponse } from "@/types/designacao";
 import {
     CARGO_NAO_CADASTRADO,
+    codigoCargoDaDesignacao,
+    codigoCargoTextoSei,
     codigosCargosDaDesignacao,
     type DescricoesCargosBase,
     montarCargo,
@@ -38,9 +40,21 @@ describe("normalizarCodigoCargo", () => {
     });
 });
 
+describe("codigoCargoTextoSei", () => {
+    it.each([
+        ["03360", "3360"],
+        [3360, "3360"],
+        [null, ""],
+        [undefined, ""],
+        ["", ""],
+    ])("%j vira %j", (codigo, esperado) => {
+        expect(codigoCargoTextoSei(codigo)).toBe(esperado);
+    });
+});
+
 describe("montarCargo", () => {
-    it("usa a descrição cadastrada em maiúsculo", () => {
-        expect(montarCargo(3360, descricoes)).toBe("DIRETOR DE ESCOLA");
+    it("usa a descrição cadastrada", () => {
+        expect(montarCargo(3360, descricoes)).toBe("Diretor de Escola");
     });
 
     it("indica cargo não cadastrado quando a busca não encontrou o código", () => {
@@ -57,55 +71,55 @@ describe("montarCargo", () => {
 });
 
 describe("montarCargoIndicado", () => {
-    it("exibe a categoria em maiúsculo logo após o cargo base de professor", () => {
+    it("exibe a categoria logo após o cargo base de professor", () => {
         expect(montarCargoIndicado(professorFundII, descricoes)).toBe(
-            "PROFESSOR DE ENSINO FUNDAMENTAL II E MÉDIO - CATEGORIA 3"
+            "Professor de Ensino Fundamental II e Médio - Categoria 3"
         );
         expect(montarCargoIndicado({ ...professorFundII, categoria: "b" }, descricoes)).toBe(
-            "PROFESSOR DE ENSINO FUNDAMENTAL II E MÉDIO - CATEGORIA B"
+            "Professor de Ensino Fundamental II e Médio - Categoria B"
         );
     });
 
     it("aplica a mesma regra para outros cargos de professor", () => {
         expect(montarCargoIndicado({ codigoCargoBase: 3212, categoria: "3" }, descricoes)).toBe(
-            "PROFESSOR DE EDUCAÇÃO INFANTIL - CATEGORIA 3"
+            "Professor de Educação Infantil - Categoria 3"
         );
     });
 
     it("aceita o código do cargo como texto", () => {
         expect(montarCargoIndicado({ ...professorFundII, codigoCargoBase: "3255" }, descricoes)).toContain(
-            "- CATEGORIA 3"
+            "- Categoria 3"
         );
     });
 
     it("não exibe a categoria quando o cargo base não é de professor", () => {
         expect(montarCargoIndicado({ codigoCargoBase: 4906, categoria: "3" }, descricoes)).toBe(
-            "AUXILIAR TÉCNICO DE EDUCAÇÃO"
+            "Auxiliar Técnico de Educação"
         );
     });
 
     it("não exibe a categoria quando o professor não tem categoria cadastrada", () => {
         expect(montarCargoIndicado({ ...professorFundII, categoria: "  " }, descricoes)).toBe(
-            "PROFESSOR DE ENSINO FUNDAMENTAL II E MÉDIO"
+            "Professor de Ensino Fundamental II e Médio"
         );
     });
 
     it("usa o cargo sobreposto, sem categoria, quando o indicado possui um", () => {
         const dados = { ...professorFundII, codigoCargoSobreposto: 3379, possuiCargoSobreposto: true };
-        expect(montarCargoIndicado(dados, descricoes)).toBe("COORDENADOR PEDAGÓGICO");
+        expect(montarCargoIndicado(dados, descricoes)).toBe("Coordenador Pedagógico");
     });
 
     it("trata função/atividade como sem cargo sobreposto", () => {
         const dados = { ...professorFundII, codigoCargoSobreposto: 3379, possuiCargoSobreposto: false };
         expect(montarCargoIndicado(dados, descricoes)).toBe(
-            "PROFESSOR DE ENSINO FUNDAMENTAL II E MÉDIO - CATEGORIA 3"
+            "Professor de Ensino Fundamental II e Médio - Categoria 3"
         );
     });
 
     it("usa o cargo base quando o sobreposto não tem código", () => {
         const dados = { ...professorFundII, codigoCargoSobreposto: null, possuiCargoSobreposto: true };
         expect(montarCargoIndicado(dados, descricoes)).toBe(
-            "PROFESSOR DE ENSINO FUNDAMENTAL II E MÉDIO - CATEGORIA 3"
+            "Professor de Ensino Fundamental II e Médio - Categoria 3"
         );
     });
 
@@ -129,31 +143,38 @@ describe("portarias que partem de uma designação", () => {
     } as unknown as DesignacaoResponse;
 
     it("usa o cargo da vaga em CARGO", () => {
-        expect(montarCargoDaDesignacao(designacao, descricoes)).toBe("DIRETOR DE ESCOLA");
+        expect(montarCargoDaDesignacao(designacao, descricoes)).toBe("Diretor de Escola");
     });
 
     it.each([null, undefined, 0])(
         "usa titular_codigo_cargo_base quando cargo_vaga é %j",
         (cargo_vaga) => {
             const antiga = { ...designacao, cargo_vaga } as unknown as DesignacaoResponse;
-            expect(montarCargoDaDesignacao(antiga, descricoes)).toBe("COORDENADOR PEDAGÓGICO");
+            expect(montarCargoDaDesignacao(antiga, descricoes)).toBe("Coordenador Pedagógico");
             expect(codigosCargosDaDesignacao(antiga)[0]).toBe(3379);
         }
     );
 
     it("monta CARGO_INDICADO com os dados do indicado gravados na designação", () => {
         expect(montarCargoIndicadoDaDesignacao(designacao, descricoes)).toBe(
-            "PROFESSOR DE EDUCAÇÃO INFANTIL - CATEGORIA 3"
+            "Professor de Educação Infantil - Categoria 3"
         );
         const comSobreposto = { ...designacao, indicado_possui_cargo_sobreposto: true } as DesignacaoResponse;
-        expect(montarCargoIndicadoDaDesignacao(comSobreposto, descricoes)).toBe("COORDENADOR PEDAGÓGICO");
+        expect(montarCargoIndicadoDaDesignacao(comSobreposto, descricoes)).toBe("Coordenador Pedagógico");
     });
 
     it("lista os códigos do cargo da vaga e do cargo exibido do indicado", () => {
         expect(codigosCargosDaDesignacao(designacao)).toEqual(["3360", 3212]);
     });
 
+    it("usa o cargo da vaga, ou o do titular, como codigo_cargo do texto SEI", () => {
+        expect(codigoCargoTextoSei(codigoCargoDaDesignacao(designacao))).toBe("3360");
+        const antiga = { ...designacao, cargo_vaga: null } as unknown as DesignacaoResponse;
+        expect(codigoCargoTextoSei(codigoCargoDaDesignacao(antiga))).toBe("3379");
+    });
+
     it("não quebra sem designação", () => {
+        expect(codigoCargoTextoSei(codigoCargoDaDesignacao(undefined))).toBe("");
         expect(codigosCargosDaDesignacao(undefined)).toEqual([undefined, undefined]);
         expect(montarCargoDaDesignacao(undefined, {})).toBe(CARGO_NAO_CADASTRADO);
         expect(montarCargoIndicadoDaDesignacao(undefined, {})).toBe(CARGO_NAO_CADASTRADO);

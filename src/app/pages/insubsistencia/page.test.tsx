@@ -287,6 +287,11 @@ const designacaoMock = {
   impedimento_substituicao: null,
   motivo_afastamento: "Motivo",
   pendencias: "Nenhuma",
+  codigo_hierarquico: "093100",
+  ue: "019261",
+  indicado_codigo_ue_cargo_base: "094765",
+  indicado_codigo_ue_lotacao: "019261",
+  indicado_possui_cargo_sobreposto: true,
   cessacao: null,
 };
 
@@ -501,6 +506,11 @@ describe("InsubsistenciaPage", () => {
         expect.objectContaining({
           tipo_portaria: "INSUBSISTENCIA",
           tipo_ato_pai: "CESSACAO",
+          codigo_hierarquico: "093100",
+          ue: "019261",
+          indicado_codigo_ue_cargo_base: "094765",
+          indicado_codigo_ue_lotacao: "019261",
+          indicado_possui_cargo_sobreposto: true,
         })
       );
     });
@@ -661,6 +671,13 @@ describe("InsubsistenciaPage", () => {
     const chamada = vi.mocked(gerarPreviewTextoSeiAction).mock.calls.at(-1)?.[0];
     expect(chamada?.dados.NOME_SERVIDOR).toBe("");
     expect(chamada?.dados.NUMERO_RF).toBe("");
+    expect(chamada).toMatchObject({
+      codigo_hierarquico: "",
+      ue: "",
+      indicado_codigo_ue_cargo_base: "",
+      indicado_codigo_ue_lotacao: "",
+      indicado_possui_cargo_sobreposto: false,
+    });
   });
 
   it("exibe o texto retornado pelo back no editor após gerar a prévia", async () => {

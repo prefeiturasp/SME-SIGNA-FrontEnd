@@ -7,7 +7,22 @@ When('clica no botão "Cancelar" do cadastro de cargo base', () => {
 
 // Pool de códigos EOL é pequeno e não filtra duplicados — troca de código e
 // resubmete até esgotar as opções (ver "@codigosEolTentados").
+// Bug do front (useBuscarCargosBase.tsx): esconde os códigos já cadastrados
+// olhando só a 1ª página de /gestao/cargos-base/ (page_size 100). Com 122
+// cargos base em QA (16/11/2026), códigos dos cargos 101+ continuam no
+// combobox como se estivessem livres e o backend recusa como duplicados.
 When('clica no botão "Cadastrar cargo" do cadastro de cargo base', () => {
+  // Fecha notificações herdadas do cenário anterior (@testIsolation(false)):
+  // um "código já existe" que ficou na tela fazia um cenário que nem escolheu
+  // código cair no retry abaixo e quebrar em cy.get('@codigosEolTentados').
+  cy.get('body').then(($body) => {
+    const fechar = $body.find('.ant-notification-notice-close')
+    if (fechar.length) {
+      cy.wrap(fechar).click({ force: true, multiple: true })
+      cy.get('.ant-notification-notice', { timeout: 10000 }).should('not.exist')
+    }
+  })
+
   const submeterEChecar = () => {
     cy.get('[data-testid="botao-cadastrar-cargo"]', { timeout: 10000 }).should('be.visible').click({ force: true })
     cy.wait(1200)
