@@ -22,6 +22,7 @@ const handleSubmitMock = vi.fn((onValid: OnValid, _onInvalid?: OnInvalid) => (ev
 const triggerMock = vi.fn(async () => true);
 const onSubmitFormMock = vi.fn();
 const useCriarEditarCargosBaseMock = vi.fn();
+const useBuscarTiposUnidadeEducacionalMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
@@ -36,6 +37,14 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/hooks/useCriarEditarCargosBase", () => ({
   useCriarEditarCargosBase: (...args: unknown[]) => useCriarEditarCargosBaseMock(...args),
+}));
+
+vi.mock("@/hooks/useBuscarTiposUnidadeEducacional", () => ({
+  useBuscarTiposUnidadeEducacional: () => useBuscarTiposUnidadeEducacionalMock(),
+}));
+
+vi.mock("@/components/ui/FullPageLoader", () => ({
+  default: () => <div data-testid="full-page-loader" />,
 }));
 
 vi.mock("react-hook-form", () => ({
@@ -125,7 +134,41 @@ describe("Página de cadastro de cargo base", () => {
     searchParamId = null;
     searchParamCodigoCargo = null;
     triggerMock.mockResolvedValue(true);
+    useBuscarTiposUnidadeEducacionalMock.mockReturnValue({ isLoading: false });
     mockHook();
+  });
+
+  it("não mostra o loading quando as informações da tela já carregaram", () => {
+    const { container } = render(<CadastrarCargoBase />);
+
+    expect(screen.queryByTestId("full-page-loader")).not.toBeInTheDocument();
+    expect(container.querySelector("form")).toHaveAttribute("aria-busy", "false");
+  });
+
+  it.each([
+    ["os cargos do EOL", { isLoadingCargosBase: true }, false],
+    ["o cargo base em edição", { isLoadingEditarCargosBase: true }, false],
+    ["os tipos de UE", {}, true],
+  ])("mostra o loading enquanto carrega %s", (_descricao, estadoHook, carregandoTiposUe) => {
+    mockHook(estadoHook);
+    useBuscarTiposUnidadeEducacionalMock.mockReturnValue({ isLoading: carregandoTiposUe });
+
+    const { container } = render(<CadastrarCargoBase />);
+
+    expect(screen.getByTestId("full-page-loader")).toBeInTheDocument();
+    expect(container.querySelector("form")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByTestId("form-principal")).toBeInTheDocument();
+  });
+
+  it("tira o loading quando o carregamento termina", () => {
+    mockHook({ isLoadingCargosBase: true });
+    const { rerender } = render(<CadastrarCargoBase />);
+    expect(screen.getByTestId("full-page-loader")).toBeInTheDocument();
+
+    mockHook();
+    rerender(<CadastrarCargoBase />);
+
+    expect(screen.queryByTestId("full-page-loader")).not.toBeInTheDocument();
   });
 
   it("renderiza header, stepper no passo 1 e os três passos (só o primeiro visível)", () => {

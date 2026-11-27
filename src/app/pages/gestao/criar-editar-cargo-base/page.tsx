@@ -12,6 +12,8 @@ import FormCargosBaseSecundario from "@/components/dashboard/Gestao/FormCargosBa
 import FormCargosBaseModulo from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseModulo";
 import StepperCargoBase from "@/components/dashboard/Gestao/FormCargosBase/StepperCargoBase";
 import { useCriarEditarCargosBase } from "@/hooks/useCriarEditarCargosBase";
+import { useBuscarTiposUnidadeEducacional } from "@/hooks/useBuscarTiposUnidadeEducacional";
+import FullPageLoader from "@/components/ui/FullPageLoader";
 import type { createFormSchemaCargosBaseData } from "@/components/dashboard/Gestao/FormCargosBase/createFormSchemaCargosBase";
 
 type CampoCargoBase = keyof createFormSchemaCargosBaseData;
@@ -57,8 +59,11 @@ export default function CriarEditarCargoBase() {
     isPending,
   } = useCriarEditarCargosBase(id ? Number(id) : null, codigoCargo ?? undefined);
 
+  const { isLoading: isLoadingTiposUe } = useBuscarTiposUnidadeEducacional();
+
   const router = useRouter();
   const isLoading = isLoadingEditarCargosBase || isLoadingCargosBase;
+  const isCarregandoTela = isLoading || isLoadingTiposUe;
   const isUltimoPasso = passoAtual === ULTIMO_PASSO;
 
   const avancarPasso = async () => {
@@ -84,7 +89,9 @@ export default function CriarEditarCargoBase() {
 
   return (
     <FormProvider {...form}>
+      {isCarregandoTela ? <FullPageLoader /> : null}
       <form
+        aria-busy={isCarregandoTela}
         onSubmit={(e) => {
           if (!isUltimoPasso) {
             e.preventDefault();
