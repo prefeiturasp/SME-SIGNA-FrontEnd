@@ -124,6 +124,31 @@ export const cargoBaseParaFormulario = (
   };
 };
 
+const montarPayloadCargoBase = (values: createFormSchemaCargosBaseData) => {
+  const { modulo: moduloFormulario, ...valoresSemModulo } = values;
+  const modulo = moduloFormulario ? moduloFormParaPayload(moduloFormulario) : undefined;
+  const data_fim_periodo = values.data_fim_periodo
+    ? dayjs(values.data_fim_periodo).format("YYYY-MM-DD")
+    : null;
+
+  return {
+    valoresSemModulo,
+    extras: {
+      data_fim_periodo,
+      ...(modulo ? { modulo } : {}),
+    },
+  };
+};
+
+const mensagemErroSalvarCargoBase = (error: unknown, editando: boolean) => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return editando
+    ? "Não conseguimos salvar as alterações. Por favor, tente novamente."
+    : "Não conseguimos criar o cargo base. Por favor, tente novamente.";
+};
+
 export function useCriarEditarCargosBase(id: number | null = null, codigoCargo?: string, defaultValues: createFormSchemaCargosBaseData = defaultValuesCreateEdit) {
 
   const router = useRouter();
@@ -222,9 +247,7 @@ export function useCriarEditarCargosBase(id: number | null = null, codigoCargo?:
 
   const onSubmitForm = async (values: createFormSchemaCargosBaseData) => {
     try {
-      const data_fim_periodo_formatada = values.data_fim_periodo ? dayjs(values.data_fim_periodo).format("YYYY-MM-DD") : null;
-      const { modulo: moduloFormulario, ...valoresSemModulo } = values;
-      const modulo = moduloFormulario ? moduloFormParaPayload(moduloFormulario) : undefined;
+      const { valoresSemModulo, extras } = montarPayloadCargoBase(values);
       let successMessage = "O cargo base foi criado.";
       if (id) {
         const partialValues: Partial<Omit<createFormSchemaCargosBaseData, "modulo">> = {
@@ -236,20 +259,12 @@ export function useCriarEditarCargosBase(id: number | null = null, codigoCargo?:
 
         await editarCargosBase.mutateAsync({
           id,
-          values: {
-            ...partialValues,
-            data_fim_periodo: data_fim_periodo_formatada,
-            ...(modulo ? { modulo } : {}),
-          },
+          values: { ...partialValues, ...extras },
         });
         successMessage = "As alterações foram salvas.";
       } else {
         await criarCargosBase.mutateAsync({
-          values: {
-            ...valoresSemModulo,
-            data_fim_periodo: data_fim_periodo_formatada,
-            ...(modulo ? { modulo } : {}),
-          },
+          values: { ...valoresSemModulo, ...extras },
         });
       }
 
@@ -260,15 +275,7 @@ export function useCriarEditarCargosBase(id: number | null = null, codigoCargo?:
 
       router.push("/pages/gestao/cargos-base");
     } catch (error) {
-      let message = "Não conseguimos criar o cargo base. Por favor, tente novamente.";
-
-      if (id) {
-        message = "Não conseguimos salvar as alterações. Por favor, tente novamente.";
-      }
-
-      if (error instanceof Error) {
-        message = error.message;
-      }
+      const message = mensagemErroSalvarCargoBase(error, Boolean(id));
 
       notification.error({
         title: "Erro!",

@@ -22,7 +22,7 @@ import {
 } from "@/utils/gestao/moduloCargo";
 import { useBuscarTiposUnidadeEducacional } from "@/hooks/useBuscarTiposUnidadeEducacional";
 
-export { CRITERIOS_FAIXA_MODULO };
+export { CRITERIOS_FAIXA_MODULO } from "@/utils/gestao/moduloCargo";
 
 type CampoFormulario = FieldPath<createFormSchemaCargosBaseData>;
 
