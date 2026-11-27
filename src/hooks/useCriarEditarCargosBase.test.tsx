@@ -1045,6 +1045,91 @@ describe("useCriarEditarCargosBase - módulo do cargo", () => {
     expect((erro as ErroSalvarCargoBase).errosModulo).toEqual(errosModulo);
   });
 
+  it("não envia o módulo no cadastro quando o formulário não tem módulo", async () => {
+    vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({ success: true, data: { id: 1 } as CargosBaseResponse });
+    const { result } = renderHook(() => useCriarEditarCargosBase());
+    const { modulo: _modulo, ...semModulo } = payloadBase;
+
+    await act(async () => {
+      await result.current.onSubmitForm(semModulo as createFormSchemaCargosBaseData);
+    });
+
+    expect(criarCargosBaseAction).toHaveBeenCalledWith(camposBase);
+    expect(vi.mocked(criarCargosBaseAction).mock.calls[0][0]).not.toHaveProperty("modulo");
+  });
+
+  it("não envia o módulo na edição quando o formulário não tem módulo", async () => {
+    vi.mocked(editarCargosBaseAction).mockResolvedValueOnce({ success: true, data: { id: 44 } as CargosBaseResponse });
+    const { result } = renderHook(() => useCriarEditarCargosBase(44));
+    const { modulo: _modulo, ...semModulo } = payloadBase;
+
+    await act(async () => {
+      await result.current.onSubmitForm(semModulo as createFormSchemaCargosBaseData);
+    });
+
+    const [, valores] = vi.mocked(editarCargosBaseAction).mock.calls[0];
+    expect(valores).not.toHaveProperty("modulo");
+    expect(valores).not.toHaveProperty("codigo_cargo");
+    expect(valores).not.toHaveProperty("descricao_eol");
+  });
+
+  it("aplica os erros do módulo na edição", async () => {
+    vi.mocked(editarCargosBaseAction).mockResolvedValueOnce({
+      success: false,
+      error: "Existem campos inválidos no módulo do cargo. Verifique os campos destacados.",
+      errosModulo: [{ campo: "modulo.dre.0.valor_final", mensagem: "Informe um número inteiro." }],
+    });
+    const { result } = renderHook(() => useCriarEditarCargosBase(44));
+
+    await act(async () => {
+      await result.current.onSubmitForm(payloadBase);
+    });
+
+    expect(formSetErrorMock).toHaveBeenCalledWith("modulo.dre.0.valor_final", {
+      type: "server",
+      message: "Informe um número inteiro.",
+    });
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it("não aplica erros quando a lista de erros do módulo vem vazia", async () => {
+    vi.mocked(criarCargosBaseAction).mockResolvedValueOnce({ success: false, error: "Erro.", errosModulo: [] });
+    const { result } = renderHook(() => useCriarEditarCargosBase());
+
+    await act(async () => {
+      await result.current.onSubmitForm(payloadBase);
+    });
+
+    expect(formSetErrorMock).not.toHaveBeenCalled();
+    expect(errorNotificationMock).toHaveBeenCalledWith(expect.objectContaining({ description: "Erro." }));
+  });
+
+  it("lança ErroSalvarCargoBase na edição com os erros do módulo", async () => {
+    const errosModulo = [{ campo: "modulo.turmas.0.valor_final", mensagem: "Inválido." }];
+    vi.mocked(editarCargosBaseAction).mockResolvedValueOnce({ success: false, error: "Inválido.", errosModulo });
+    const { result } = renderHook(() => useEditarCargosBase());
+
+    const erro = await result.current.mutateAsync({ id: 7, values: valoresApi }).catch((e: unknown) => e);
+
+    expect(erro).toBeInstanceOf(ErroSalvarCargoBase);
+    expect((erro as ErroSalvarCargoBase).name).toBe("ErroSalvarCargoBase");
+    expect((erro as ErroSalvarCargoBase).message).toBe("Inválido.");
+    expect((erro as ErroSalvarCargoBase).errosModulo).toEqual(errosModulo);
+  });
+
+  it("deixa errosModulo indefinido quando a falha não é do módulo", () => {
+    const erro = new ErroSalvarCargoBase({ success: false, error: "Código já cadastrado." });
+
+    expect(erro).toBeInstanceOf(Error);
+    expect(erro.errosModulo).toBeUndefined();
+  });
+
+  it("carrega o módulo vazio quando o cargo salvo não tem módulo", () => {
+    const valores = cargoBaseParaFormulario({ ...valoresApi, id: 71, modulo: undefined } as CargosBaseResponse);
+
+    expect(valores.modulo).toEqual(moduloFormVazio());
+  });
+
   it("carrega o módulo salvo no formulário de edição", () => {
     const valores = cargoBaseParaFormulario({
       ...valoresApi,

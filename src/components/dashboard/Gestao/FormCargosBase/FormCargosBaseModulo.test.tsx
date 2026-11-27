@@ -1,8 +1,8 @@
 import React, { useEffect } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { FormProvider, useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import FormCargosBaseModulo, { CRITERIOS_FAIXA_MODULO } from "./FormCargosBaseModulo";
 import createFormSchemaCargosBase, {
   MSG_MODULO_OBRIGATORIO,
@@ -73,6 +73,16 @@ function Formulario({ modulo }: Readonly<{ modulo?: ModuloForm }>) {
 const valoresDoModulo = () => formulario?.getValues("modulo");
 
 describe("FormCargosBaseModulo", () => {
+  beforeAll(() => {
+    if (!globalThis.ResizeObserver) {
+      globalThis.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      };
+    }
+  });
+
   beforeEach(() => {
     formulario = null;
     useBuscarTiposUnidadeEducacionalMock.mockReturnValue({
@@ -191,6 +201,80 @@ describe("FormCargosBaseModulo", () => {
     });
 
     expect(await screen.findByTestId("erro-geral-modulo")).toHaveTextContent(MSG_MODULO_OBRIGATORIO);
+  });
+
+  it("popula o campo Tipos de UE com os tipos retornados pela API", async () => {
+    useBuscarTiposUnidadeEducacionalMock.mockReturnValue({
+      data: [
+        { codigo: "CEI DIRET", descricao: "CEI DIRET" },
+        { codigo: "EMEFEI", descricao: "EMEFEI" },
+      ],
+      isLoading: false,
+      isError: false,
+    });
+    render(<Formulario />);
+
+    fireEvent.mouseDown(within(screen.getByTestId("config-ue-0")).getByRole("combobox"));
+
+    const opcoes = await screen.findAllByRole("option");
+    expect(opcoes.map((opcao) => opcao.textContent)).toEqual(["CEI DIRET", "EMEFEI"]);
+
+    fireEvent.click(await screen.findByTitle("CEI DIRET"));
+    expect(valoresDoModulo()?.tipos_unidade_educacional[0].tipos_ue).toEqual(["CEI DIRET"]);
+  });
+
+  it("mostra campos vazios quando a linha do módulo vem sem valores", () => {
+    render(
+      <Formulario
+        modulo={{
+          ...moduloFormVazio(),
+          turmas: [{} as ModuloForm["turmas"][number]],
+          tipos_unidade_educacional: [{} as ModuloForm["tipos_unidade_educacional"][number]],
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("input-turmas-de-0")).toHaveValue("");
+    expect(screen.getByTestId("input-tipo-ue-valor-0")).toHaveValue("");
+    expect(within(screen.getByTestId("config-ue-0")).queryByTitle("EMEF")).not.toBeInTheDocument();
+  });
+
+  it("adiciona faixas em cada critério de forma independente", () => {
+    render(<Formulario />);
+
+    fireEvent.click(screen.getByTestId("btn-adicionar-faixa-dre"));
+
+    expect(screen.getByTestId("faixa-dre-1")).toBeInTheDocument();
+    expect(screen.queryByTestId("faixa-turmas-1")).not.toBeInTheDocument();
+    expect(valoresDoModulo()?.dre).toHaveLength(2);
+    expect(valoresDoModulo()?.turmas).toHaveLength(1);
+  });
+
+  it("limpa o erro geral ao excluir uma linha ou escolher tipos de UE", async () => {
+    render(<Formulario />);
+
+    await act(async () => {
+      formulario?.setError("modulo.root" as never, { message: MSG_MODULO_OBRIGATORIO });
+    });
+    expect(screen.getByTestId("erro-geral-modulo")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("btn-excluir-faixa-turmas-0"));
+    await waitFor(() => expect(screen.queryByTestId("erro-geral-modulo")).not.toBeInTheDocument());
+
+    await act(async () => {
+      formulario?.setError("modulo.root" as never, { message: MSG_MODULO_OBRIGATORIO });
+    });
+    fireEvent.click(screen.getByTestId("btn-excluir-config-ue-0"));
+    await waitFor(() => expect(screen.queryByTestId("erro-geral-modulo")).not.toBeInTheDocument());
+    expect(valoresDoModulo()?.tipos_unidade_educacional).toHaveLength(0);
+  });
+
+  it("mostra o select de tipos de UE em carregamento enquanto a API responde", () => {
+    useBuscarTiposUnidadeEducacionalMock.mockReturnValue({ data: undefined, isLoading: true, isError: false });
+    const { container } = render(<Formulario />);
+
+    expect(container.querySelector("[data-testid='config-ue-0'] .ant-select-loading, [data-testid='config-ue-0'] .anticon-loading")).not.toBeNull();
+    expect(screen.queryByTestId("erro-carregar-tipos-ue")).not.toBeInTheDocument();
   });
 
   it("avisa quando não consegue carregar os tipos de UE", () => {
