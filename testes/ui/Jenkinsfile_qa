@@ -45,7 +45,7 @@ pipeline {
                                         -v "$WORKSPACE/testes/ui:/app" \
                                         -w /app \
                                         registry.sme.prefeitura.sp.gov.br/devops/cypress-agent:14.5.2 \
-                                        sh -c "rm -rf allure-results allure-report && \
+                                        sh -c "rm -rf allure-results allure-report node_modules package-lock.json && \
                                             npm install && \
                                             npm install cypress@\"$CYPRESS_VERSION\" \
                                             @shelex/cypress-allure-plugin@2.41.2 mocha-allure-reporter@1.4.0 crypto-js@4.1.1 --save-dev && \
@@ -54,10 +54,10 @@ pipeline {
                                                 --headless \
                                                 --reporter mocha-allure-reporter \
                                                 --reporter-options reportDir=allure-results; \
-                                            TEST_EXIT=\$?; \
+                                            TEST_EXIT=\\$?; \
                                             chown 1001:1001 * -R || true ; \
                                             chmod 777 * -R || true ; \
-                                            exit \$TEST_EXIT"
+                                            exit \\$TEST_EXIT"
                                 '''
                             }
                         }
