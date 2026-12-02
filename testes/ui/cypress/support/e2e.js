@@ -18,12 +18,6 @@ import './api/commands';
 // Importar comandos de API SIGNA (backend próprio, JWT)
 import './api/commands_signa';
 
-// Sorry Cypress: envia o resultado de cada teste ao dashboard. Só via
-// "cypress-cloud run"; em "cypress run" as tasks currents:* não existem.
-if (Cypress.env('currents_marker')) {
-  require('cypress-cloud/support');
-}
-
 // Configurações globais
 Cypress.on('uncaught:exception', (err, runnable) => {
   // Retorna false para prevenir que erros não capturados falhem o teste
