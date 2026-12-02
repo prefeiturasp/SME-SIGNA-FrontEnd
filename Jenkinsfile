@@ -49,11 +49,21 @@ pipeline {
                                             npm install && \
                                             npm install cypress@\"$CYPRESS_VERSION\" \
                                             @shelex/cypress-allure-plugin@2.41.2 mocha-allure-reporter@1.4.0 crypto-js@4.1.1 --save-dev && \
-                                            npx cypress run \
-                                                --browser chrome \
-                                                --headless \
-                                                --reporter mocha-allure-reporter \
-                                                --reporter-options reportDir=allure-results; \
+                                            if node scripts/sorry_cypress_disponivel.js; then \
+                                                npx cypress-cloud run \
+                                                    --parallel \
+                                                    --record \
+                                                    --browser chrome \
+                                                    --reporter mocha-allure-reporter \
+                                                    --reporter-options reportDir=allure-results \
+                                                    --ci-build-id SME-SIGNA_JENKINS-MANUAL-${BUILD_NUMBER}; \
+                                            else \
+                                                npx cypress run \
+                                                    --browser chrome \
+                                                    --headless \
+                                                    --reporter mocha-allure-reporter \
+                                                    --reporter-options reportDir=allure-results; \
+                                            fi; \
                                             TEST_EXIT=\\$?; \
                                             chown 1001:1001 * -R || true ; \
                                             chmod 777 * -R || true ; \
