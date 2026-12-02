@@ -57,6 +57,7 @@ pipeline {
                                             TEST_EXIT=\\$?; \
                                             chown 1001:1001 * -R || true ; \
                                             chmod 777 * -R || true ; \
+                                            node scripts/enviar_sorry_cypress.js SME-SIGNA_JENKINS-BUILD-${BUILD_NUMBER} \\$TEST_EXIT || true ; \
                                             exit \\$TEST_EXIT"
                                 '''
                             }
