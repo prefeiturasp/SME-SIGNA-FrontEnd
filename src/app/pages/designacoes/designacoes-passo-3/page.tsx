@@ -4,8 +4,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Alert, Card } from "antd";
 import { Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import StepperDesignacao from "@/components/dashboard/Designacao/StepperDesignacao";
-import FundoBranco from "@/components/dashboard/FundoBranco/QuadroBranco";
+import ConfiguracaoDesignacao from "@/components/dashboard/Designacao/ConfiguracaoDesignacao/ConfiguracaoDesignacao";
 import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import BotoesDeNavegacao from "@/components/dashboard/Designacao/BotoesDeNavegacao";
 import Designacao from "@/assets/icons/Designacao";
@@ -233,9 +232,7 @@ export default function DesignacoesPasso3() {
         showBackButton={false}
       />
 
-      <FundoBranco>
-        <StepperDesignacao current={2} />
-      </FundoBranco>
+      <ConfiguracaoDesignacao etapaAtual={2} />
 
       <Card
         title={<span className="text-[#333]">Designação</span>}
