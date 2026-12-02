@@ -49,24 +49,15 @@ pipeline {
                                             npm install && \
                                             npm install cypress@\"$CYPRESS_VERSION\" \
                                             @shelex/cypress-allure-plugin@2.41.2 mocha-allure-reporter@1.4.0 crypto-js@4.1.1 --save-dev && \
-                                            if node scripts/sorry_cypress_disponivel.js; then \
-                                                npx cypress-cloud run \
-                                                    --parallel \
-                                                    --record \
-                                                    --browser chrome \
-                                                    --reporter mocha-allure-reporter \
-                                                    --reporter-options reportDir=allure-results \
-                                                    --ci-build-id SME-SIGNA_JENKINS-BUILD-${BUILD_NUMBER}; \
-                                            else \
-                                                npx cypress run \
-                                                    --browser chrome \
-                                                    --headless \
-                                                    --reporter mocha-allure-reporter \
-                                                    --reporter-options reportDir=allure-results; \
-                                            fi; \
+                                            npx cypress run \
+                                                --browser chrome \
+                                                --headless \
+                                                --reporter mocha-allure-reporter \
+                                                --reporter-options reportDir=allure-results; \
                                             TEST_EXIT=\\$?; \
                                             chown 1001:1001 * -R || true ; \
                                             chmod 777 * -R || true ; \
+                                            node scripts/enviar_sorry_cypress.js SME-SIGNA_JENKINS-BUILD-${BUILD_NUMBER} \\$TEST_EXIT || true ; \
                                             exit \\$TEST_EXIT"
                                 '''
                             }
