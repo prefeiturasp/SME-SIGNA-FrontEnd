@@ -5,6 +5,7 @@ const createEsbuildPlugin = require("@badeball/cypress-cucumber-preprocessor/esb
 const allureWriter = require("@shelex/cypress-allure-plugin/writer");
 const dotenv = require("dotenv");
 const path = require("path");
+const sorryCypress = require("./scripts/sorry_cypress");
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 
@@ -121,6 +122,10 @@ module.exports = defineConfig({
     },
 
     async setupNodeEvents(on, config) {
+      // Gravação no Sorry Cypress: só quando roda via cypress-cloud.
+      const gravando = sorryCypress.estaGravando(config);
+      if (gravando) on = sorryCypress.comporEventos(on);
+
       allureWriter(on, config);
 
       // Mochawesome: registra os hooks (before:run/after:run/after:spec) que
@@ -187,6 +192,9 @@ module.exports = defineConfig({
         }
         return launchOptions;
       });
+
+      // Último passo, depois do filtro de tags do Cucumber.
+      if (gravando) await sorryCypress.ativarGravacao(on, config);
 
       return config;
     },

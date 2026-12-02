@@ -94,9 +94,6 @@ PADRAO_PROJETO.md
 cypress.env.json
 cypress/fixtures/usuarios.json
 
-# Configuração de CI/Cloud (contém IP interno e chave de gravação)
-currents.config.js
-
 # Next.js - build e cache
 .next/
 out/
