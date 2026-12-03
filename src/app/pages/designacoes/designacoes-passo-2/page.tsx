@@ -8,7 +8,8 @@ import { Alert, Card } from "antd";
 import { Accordion } from "@/components/ui/accordion";
 
 // Custom Components
-import ConfiguracaoDesignacao from "@/components/dashboard/Designacao/ConfiguracaoDesignacao/ConfiguracaoDesignacao";
+import CartaoEtapas from "@/components/ui/CartaoEtapas/CartaoEtapas";
+import { ETAPAS_DESIGNACAO } from "@/components/dashboard/Designacao/etapasDesignacao";
 import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import BotoesDeNavegacao from "@/components/dashboard/Designacao/BotoesDeNavegacao";
 import PortariaDesigacaoFields from "@/components/dashboard/Designacao/PortariaDesigacaoFields/PortariaDesigacaoFields";
@@ -393,7 +394,7 @@ export default function DesignacoesPasso2() {
       />
       <FormProvider {...form}>
         <form onSubmit={form.handleSubmit(onSubmitDesignacao)}>
-          <ConfiguracaoDesignacao etapaAtual={1} />
+          <CartaoEtapas {...ETAPAS_DESIGNACAO} etapaAtual={1} />
           <Card
              title={
               <div className="flex justify-between items-center">

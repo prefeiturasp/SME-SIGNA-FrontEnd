@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
-import EtapaDesignacao from "./EtapaDesignacao";
+import ItemEtapa from "./ItemEtapa";
 
 beforeAll(() => {
   if (!globalThis.ResizeObserver) {
@@ -13,28 +13,27 @@ beforeAll(() => {
   }
 });
 
-describe("EtapaDesignacao", () => {
+describe("ItemEtapa", () => {
   it("renderiza número, título e status da etapa ativa com seta", () => {
-    render(<EtapaDesignacao numero={1} titulo="Servidor indicado" status="ativa" />);
+    render(<ItemEtapa numero={1} titulo="Primeira" status="ativa" />);
 
-    const etapa = screen.getByTestId("etapa-designacao-1");
-    expect(etapa).toHaveAttribute("aria-current", "step");
+    expect(screen.getByTestId("item-etapa-1")).toHaveAttribute("aria-current", "step");
     expect(screen.getByText("1")).toBeInTheDocument();
-    expect(screen.getByText("Servidor indicado")).toBeInTheDocument();
+    expect(screen.getByText("Primeira")).toBeInTheDocument();
     expect(screen.getByText("Em andamento")).toBeInTheDocument();
     expect(screen.getByTestId("icone-etapa-ativa")).toBeInTheDocument();
   });
 
   it("renderiza a etapa bloqueada como indisponível com cadeado", () => {
-    render(<EtapaDesignacao numero={2} titulo="Designação" status="bloqueada" />);
+    render(<ItemEtapa numero={2} titulo="Segunda" status="bloqueada" />);
 
-    expect(screen.getByTestId("etapa-designacao-2")).not.toHaveAttribute("aria-current");
+    expect(screen.getByTestId("item-etapa-2")).not.toHaveAttribute("aria-current");
     expect(screen.getByText("Indisponível")).toBeInTheDocument();
     expect(screen.getByTestId("icone-etapa-bloqueada")).toBeInTheDocument();
   });
 
   it("renderiza a etapa concluída com seta", () => {
-    render(<EtapaDesignacao numero={1} titulo="Servidor indicado" status="concluida" />);
+    render(<ItemEtapa numero={1} titulo="Primeira" status="concluida" />);
 
     expect(screen.getByText("Concluída")).toBeInTheDocument();
     expect(screen.getByTestId("icone-etapa-concluida")).toBeInTheDocument();

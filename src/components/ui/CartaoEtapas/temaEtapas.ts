@@ -1,5 +1,5 @@
 import type { ThemeConfig } from "antd";
-import type { StatusEtapa } from "./etapasDesignacao";
+import type { StatusEtapa } from "./etapas";
 
 const COR_DESTAQUE = "#B22B2A";
 const COR_FUNDO_DESTAQUE = "rgba(178, 43, 42, 0.05)";
@@ -7,7 +7,7 @@ const COR_INDISPONIVEL = "#9CA3B9";
 const COR_TEXTO = "#313131";
 const COR_BRANCA = "#FFFFFF";
 
-export const TEMA_CARTAO_CONFIGURACAO: ThemeConfig = {
+export const TEMA_CARTAO_ETAPAS: ThemeConfig = {
   token: {
     borderRadiusLG: 8,
     boxShadowTertiary: "0 0 6px 0 rgba(0, 0, 0, 0.12)",
@@ -54,7 +54,7 @@ const CORES_POR_STATUS: Record<StatusEtapa, CoresEtapa> = {
   },
 };
 
-function criarTemaEtapa(cores: CoresEtapa): ThemeConfig {
+function criarTemaItemEtapa(cores: CoresEtapa): ThemeConfig {
   return {
     token: {
       colorPrimary: cores.destaque,
@@ -76,8 +76,8 @@ function criarTemaEtapa(cores: CoresEtapa): ThemeConfig {
   };
 }
 
-export const TEMAS_ETAPA: Record<StatusEtapa, ThemeConfig> = {
-  ativa: criarTemaEtapa(CORES_POR_STATUS.ativa),
-  concluida: criarTemaEtapa(CORES_POR_STATUS.concluida),
-  bloqueada: criarTemaEtapa(CORES_POR_STATUS.bloqueada),
+export const TEMAS_ITEM_ETAPA: Record<StatusEtapa, ThemeConfig> = {
+  ativa: criarTemaItemEtapa(CORES_POR_STATUS.ativa),
+  concluida: criarTemaItemEtapa(CORES_POR_STATUS.concluida),
+  bloqueada: criarTemaItemEtapa(CORES_POR_STATUS.bloqueada),
 };

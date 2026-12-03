@@ -1,6 +1,7 @@
 "use client";
 
-import ConfiguracaoDesignacao from "@/components/dashboard/Designacao/ConfiguracaoDesignacao/ConfiguracaoDesignacao";
+import CartaoEtapas from "@/components/ui/CartaoEtapas/CartaoEtapas";
+import { ETAPAS_DESIGNACAO } from "@/components/dashboard/Designacao/etapasDesignacao";
 import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import { Alert, Card } from "antd";
 import Designacao from "@/assets/icons/Designacao";
@@ -132,7 +133,7 @@ export default function DesignacoesPasso1() {
         showBackButton={false}
       />
 
-      <ConfiguracaoDesignacao etapaAtual={0} />
+      <CartaoEtapas {...ETAPAS_DESIGNACAO} etapaAtual={0} />
 
       <Card
         title={

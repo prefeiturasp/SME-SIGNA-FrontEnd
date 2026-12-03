@@ -3,12 +3,8 @@
 import React from "react";
 import { ArrowRightOutlined, LockOutlined } from "@ant-design/icons";
 import { Avatar, Card, ConfigProvider, Flex, Typography, theme } from "antd";
-import {
-  TEXTOS_STATUS_ETAPA,
-  type EtapaDesignacao as Etapa,
-  type StatusEtapa,
-} from "./etapasDesignacao";
-import { TEMAS_ETAPA } from "./temaConfiguracaoDesignacao";
+import { TEXTOS_STATUS_ETAPA, type Etapa, type StatusEtapa } from "./etapas";
+import { TEMAS_ITEM_ETAPA } from "./temaEtapas";
 
 const { Text } = Typography;
 
@@ -22,7 +18,7 @@ function IconeEtapa({ status, cor }: IconeEtapaProps) {
   return <Icone className="text-base" style={{ color: cor }} data-testid={`icone-etapa-${status}`} />;
 }
 
-function ConteudoEtapa({ numero, titulo, status }: Etapa) {
+function ConteudoItemEtapa({ numero, titulo, status }: Etapa) {
   const { token } = theme.useToken();
 
   return (
@@ -32,7 +28,7 @@ function ConteudoEtapa({ numero, titulo, status }: Etapa) {
       className="w-53"
       styles={{ body: { padding: token.paddingXS } }}
       aria-current={status === "ativa" ? "step" : undefined}
-      data-testid={`etapa-designacao-${numero}`}
+      data-testid={`item-etapa-${numero}`}
     >
       <Flex gap={8} align="start">
         <Avatar size="small" className="font-bold" style={{ borderColor: token.colorBorderSecondary }}>
@@ -52,12 +48,12 @@ function ConteudoEtapa({ numero, titulo, status }: Etapa) {
   );
 }
 
-const EtapaDesignacao: React.FC<Etapa> = (etapa) => {
+const ItemEtapa: React.FC<Etapa> = (etapa) => {
   return (
-    <ConfigProvider theme={TEMAS_ETAPA[etapa.status]}>
-      <ConteudoEtapa {...etapa} />
+    <ConfigProvider theme={TEMAS_ITEM_ETAPA[etapa.status]}>
+      <ConteudoItemEtapa {...etapa} />
     </ConfigProvider>
   );
 };
 
-export default EtapaDesignacao;
+export default ItemEtapa;
