@@ -380,6 +380,10 @@ When('clica em pesquisar unidade proponente', () => {
   cy.wait(2000);
 });
 
+// Desde nov/2026 as opções vêm da descrição resumida do cargo base (ex.:
+// "Coordenador Pedagógico", "Assistente de Diretor de Escola (nomeado)"), não
+// mais do nome EOL em maiúsculas. Evitar "Diretor de Escola": a substituição
+// de Diretor acima de 30 dias é recusada pelo backend (eleicao_necessaria).
 When('seleciona o cargo {string} no painel da unidade', (cargo) => {
   // Botão de seleção de cargo dentro do painel Radix (form-item com botões de opção)
   cy.get('[id$="-form-item"] button')
@@ -1012,7 +1016,8 @@ Then('o sistema direciona para a pagina de resumo da designacao', () => {
 Then('deve visualizar os dados do resumo da portaria', () => {
   cy.contains('PORTARIA', { timeout: 15000 }).should('be.visible');
   cy.contains('PORTARIA Nº', { timeout: 10000 }).should('exist');
-  cy.contains('SEI Nº', { timeout: 10000 }).should('exist');
+  // O texto da portaria passou a vir como "SEI nº" (minúsculo) — aceita as duas grafias.
+  cy.contains(/SEI\s*n[º°o]/i, { timeout: 10000 }).should('exist');
   // Rola até o final para garantir que seções abaixo do fold sejam renderizadas
   cy.scrollTo('bottom', { ensureScrollable: false, duration: 500 });
 });

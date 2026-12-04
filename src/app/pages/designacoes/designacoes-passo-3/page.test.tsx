@@ -59,12 +59,8 @@ vi.mock("@/components/dashboard/PageHeader/PageHeader", () => ({
   default: ({ title }: { title: ReactNode }) => <h1>{title}</h1>,
 }));
 
-vi.mock("@/components/dashboard/FundoBranco/QuadroBranco", () => ({
-  default: ({ children }: { children: ReactNode }) => <section>{children}</section>,
-}));
-
-vi.mock("@/components/dashboard/Designacao/StepperDesignacao", () => ({
-  default: ({ current }: { current: number }) => <div data-testid="stepper">Passo {current}</div>,
+vi.mock("@/components/ui/CardEtapas/CardEtapas", () => ({
+  default: ({ etapaAtual }: { etapaAtual: number }) => <div data-testid="stepper">Passo {etapaAtual}</div>,
 }));
 
 vi.mock("@/components/dashboard/Designacao/BotoesDeNavegacao", () => ({
@@ -158,7 +154,7 @@ vi.mock("antd", () => ({
 }));
 
 vi.mock("@/hooks/useCargos", () => ({
-  useFetchCargos: () => ({ data: [{ codigoCargo: 3360, nomeCargo: "DIRETOR DE ESCOLA" }] }),
+  useFetchCargos: () => ({ data: [{ codigoCargo: 3360, nomeCargo: "Diretor de Escola" }] }),
 }));
 
 // ── Notification mock ───────────────────────────
@@ -206,6 +202,51 @@ describe("DesignacoesPasso3 - Testes", () => {
 
     const strongs = editor.querySelectorAll("strong");
     expect(strongs.length).toBeGreaterThan(0);
+  });
+
+  it("envia os códigos das unidades do formulário e do indicado para o preview", async () => {
+    h.formData = {
+      ...defaultFormData,
+      codigo_hierarquico: " 093100 ",
+      ue: "019261",
+      servidorIndicado: {
+        nome_civil: "JOÃO SILVA",
+        cd_ue_cargo_base: 94765,
+        cd_ue_lotacao: "019261",
+        possui_cargo_sobreposto: true,
+      },
+    } as unknown as FormDesignacaoEServidorIndicado;
+
+    render(<DesignacoesPasso3 />);
+    await screen.findByTestId("editor-sei");
+
+    expect(gerarPreviewTextoSeiAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codigo_hierarquico: "093100",
+        ue: "019261",
+        indicado_codigo_ue_cargo_base: "94765",
+        indicado_codigo_ue_lotacao: "019261",
+        indicado_possui_cargo_sobreposto: true,
+      })
+    );
+    const chamada = vi.mocked(gerarPreviewTextoSeiAction).mock.calls[0][0];
+    expect(chamada.dados).not.toHaveProperty("NA_UNIDADE");
+    expect(chamada.dados).not.toHaveProperty("NA_UNIDADE_PROPONENTE");
+  });
+
+  it("envia códigos vazios e sem cargo sobreposto quando o formulário não tem os códigos", async () => {
+    render(<DesignacoesPasso3 />);
+    await screen.findByTestId("editor-sei");
+
+    expect(gerarPreviewTextoSeiAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codigo_hierarquico: "",
+        ue: "",
+        indicado_codigo_ue_cargo_base: "",
+        indicado_codigo_ue_lotacao: "",
+        indicado_possui_cargo_sobreposto: false,
+      })
+    );
   });
 
   it("envia tipo_cargo=CARGO_VAGO quando o tipo_cargo do formulário é 'vago'", async () => {
@@ -263,10 +304,12 @@ describe("DesignacoesPasso3 - Testes", () => {
 
     await waitFor(() => expect(gerarPreviewTextoSeiAction).toHaveBeenCalledTimes(1));
     expect(buscarDescricoesMock).toHaveBeenCalledWith([3360, 3212]);
+    // O backend preenche PROVIMENTO com o do cargo a ser ocupado.
+    expect(gerarPreviewTextoSeiAction).toHaveBeenCalledWith(expect.objectContaining({ codigo_cargo: "3360" }));
     expect(vi.mocked(gerarPreviewTextoSeiAction).mock.calls[0][0].dados).toMatchObject({
       CARGO: "CARGO 3360",
       CARGO_DESIGNACAO: "CARGO 3360",
-      CARGO_INDICADO: "CARGO 3212 - CATEGORIA 3",
+      CARGO_INDICADO: "CARGO 3212 - Categoria 3",
     });
   });
 
@@ -509,7 +552,7 @@ describe("DesignacoesPasso3 - Testes", () => {
     h.formData = {
       ...defaultFormData,
       tipo_cargo: "vago",
-      cargo_vago_selecionado: { id: 3360, label: "DIRETOR DE ESCOLA" },
+      cargo_vago_selecionado: { id: 3360, label: "Diretor de Escola" },
       a_partir_de: "2026-01-01T03:00:00.000Z",
       designacao_data_final: "2026-01-20T03:00:00.000Z",
       servidorIndicado: {
@@ -550,7 +593,7 @@ describe("DesignacoesPasso3 - Testes", () => {
     h.formData = {
       ...defaultFormData,
       tipo_cargo: "vago",
-      cargo_vago_selecionado: { id: 3360, label: "DIRETOR DE ESCOLA" },
+      cargo_vago_selecionado: { id: 3360, label: "Diretor de Escola" },
       a_partir_de: "2026-01-01T03:00:00.000Z",
       designacao_data_final: "2026-01-31T03:00:00.000Z",
     } as unknown as FormDesignacaoEServidorIndicado;
@@ -565,7 +608,7 @@ describe("DesignacoesPasso3 - Testes", () => {
     h.formData = {
       ...defaultFormData,
       tipo_cargo: "vago",
-      cargo_vago_selecionado: { id: 3360, label: "DIRETOR DE ESCOLA" },
+      cargo_vago_selecionado: { id: 3360, label: "Diretor de Escola" },
       a_partir_de: "2026-01-01T03:00:00.000Z",
       designacao_data_final: "2026-01-30T03:00:00.000Z",
       ue: "090450",

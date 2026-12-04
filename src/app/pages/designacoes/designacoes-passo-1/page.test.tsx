@@ -137,16 +137,9 @@ vi.mock("@/components/dashboard/PageHeader/PageHeader", () => ({
   ),
 }));
 
-vi.mock("@/components/dashboard/Designacao/StepperDesignacao", () => ({
+vi.mock("@/components/ui/CardEtapas/CardEtapas", () => ({
   __esModule: true,
   default: () => <div data-testid="stepper-designacao" />,
-}));
-
-vi.mock("@/components/dashboard/FundoBranco/QuadroBranco", () => ({
-  __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="fundo-branco">{children}</div>
-  ),
 }));
 
 vi.mock("@/components/dashboard/Designacao/CustomAccordionItem", () => ({

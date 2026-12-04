@@ -1,3 +1,5 @@
+import { ModuloCargo, ModuloCargoPayload } from "@/types/modulo-cargo";
+
 
 export interface CargosBaseFiltros {
   codigo_cargo?: string;
@@ -58,10 +60,18 @@ export interface CargosBaseResponse extends CargosBaseCamposComuns {
   id: number;
   codigo_cargo: string;
   grupamento_display?: string;
+  /** Vem na consulta por id e nas respostas de cadastro/edição; não vem na listagem. */
+  modulo?: ModuloCargo;
 }
 
 export interface CargosBaseCriarEditar extends CargosBaseCamposComuns {
   codigo_cargo: string;
+  /**
+   * Passo 3 do cadastro. Obrigatório no cadastro (sem ele o backend
+   * retorna 400). Na edição é opcional: se enviado, substitui o módulo
+   * inteiro; se omitido, o módulo atual é mantido.
+   */
+  modulo?: ModuloCargoPayload;
 }
 
 export interface TextosDePortariasResponse {
@@ -83,4 +93,46 @@ export interface TextosDePortariasResponse {
 export interface Variavel {  
   display_name: string;
   value: string;
+}
+
+export type ArtigoUnidade = "a" | "o";
+
+export interface UnidadeGestaoCampos {
+  nome: string;
+  codigo_hierarquico: string;
+  dre: string;
+  tipo_ue: string;
+  codigo_ue: string;
+  distrito: string;
+  artigo: ArtigoUnidade;
+  observacoes: string;
+  codigo_hierarquico_ate_2018: string;
+}
+
+export interface UnidadeGestao extends UnidadeGestaoCampos {
+  id: number;
+  criado_em: string;
+  atualizado_em: string;
+}
+
+export interface UnidadesGestaoPaginada {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: UnidadeGestao[];
+}
+
+/** Filtros da API; `dre` e `tipo_ue` aceitam vários valores separados por vírgula. */
+export interface UnidadesGestaoFiltros {
+  nome?: string;
+  codigo_hierarquico?: string;
+  codigo_ue?: string;
+  dre?: string;
+  tipo_ue?: string;
+}
+
+/** Valores distintos cadastrados, usados nas opções dos filtros. */
+export interface OpcoesFiltroUnidades {
+  dres: string[];
+  tipos_ue: string[];
 }

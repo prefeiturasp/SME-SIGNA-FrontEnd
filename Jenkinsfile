@@ -17,6 +17,7 @@ pipeline {
     environment {
         ALLURE_PATH = 'testes/ui/allure-results'
         WORKSPACE_DIR = "${env.WORKSPACE}"
+        CYPRESS_VERSION = '14.5.2'
     }
 
     stages {
@@ -38,35 +39,32 @@ pipeline {
                                     docker pull registry.sme.prefeitura.sp.gov.br/devops/cypress-agent:14.5.2
                                     docker run \
                                         --rm \
+                                        -e TERM=xterm \
                                         -e CI=true \
+                                        -e CYPRESS_VERSION=${CYPRESS_VERSION} \
                                         -v "$WORKSPACE/testes/ui:/app" \
                                         -w /app \
                                         registry.sme.prefeitura.sp.gov.br/devops/cypress-agent:14.5.2 \
-                                        sh -c "rm -rf allure-results && \
+                                        sh -c "rm -rf allure-results allure-report node_modules package-lock.json && \
                                             npm install && \
-                                            npm install cypress@14.5.2 cypress-cloud@beta \
-                                            @shelex/cypress-allure-plugin allure-mocha crypto-js@4.1.1 --save-dev && \
-                                            npx cypress-cloud run \
-                                                    --parallel \
-                                                    --browser chrome \
-                                                    --headed true \
-                                                    --record \
-                                                    --key somekey \
-                                                    --reporter mocha-allure-reporter \
-                                                    --reporter-options reportDir=allure-results \
-                                                    --ci-build-id SME-SIGNA_JENKINS-BUILD-${BUILD_NUMBER} ; \
+                                            npm install cypress@\"$CYPRESS_VERSION\" \
+                                            @shelex/cypress-allure-plugin@2.41.2 mocha-allure-reporter@1.4.0 --save-dev && \
+                                            (node scripts/enviar_sorry_cypress.js SME-SIGNA_JENKINS-MANUAL-${BUILD_NUMBER} iniciar || true) && \
+                                            npx cypress run \
+                                                --browser chrome \
+                                                --headless \
+                                                --reporter mocha-allure-reporter \
+                                                --reporter-options reportDir=allure-results; \
+                                            TEST_EXIT=\\$?; \
                                             chown 1001:1001 * -R || true ; \
-                                            chmod 777 * -R || true"
+                                            chmod 777 * -R || true ; \
+                                            node scripts/enviar_sorry_cypress.js SME-SIGNA_JENKINS-MANUAL-${BUILD_NUMBER} \\$TEST_EXIT || true ; \
+                                            exit \\$TEST_EXIT"
                                 '''
                             }
                         }
                     }
                     echo "Testes Cypress finalizados."
-                    def logText = currentBuild.rawBuild.getLog(200).join('\n')
-                    def match = logText =~ /Recorded Run:\s*(https?:\/\/\S+)/
-                    if (match) {
-                        env.CYPRESS_RUN_URL = match[0][1]
-                    }
                 }
             }
         }
@@ -120,10 +118,10 @@ pipeline {
                         docker run \
                             --rm \
                             -e CI=true \
-                            -v "$WORKSPACE:/app" \
+                            -v "$WORKSPACE/testes/ui:/app" \
                             -w /app \
                             registry.sme.prefeitura.sp.gov.br/devops/cypress-agent:14.5.2 \
-                            sh -c "rm -rf package-lock.json node_modules/ || true && chown 1001:1001 * -R || true && chmod 777 * -R || true"
+                            sh -c "rm -rf node_modules/ || true && chown 1001:1001 * -R || true && chmod 777 * -R || true"
                     '''
                 }
             }
@@ -142,7 +140,6 @@ def sendTelegram(message) {
         "<b>Job Name:</b> <a href='${JOB_URL}'>${JOB_NAME}</a>\n\n" +
         "<b>Status:</b> ${message}\n" +
         "<b>Build Number:</b> ${BUILD_DISPLAY_NAME}\n" +
-        "<b>Dashboard Link:</b> <a href='${env.CYPRESS_RUN_URL}'>Resultados no dashboard</a>\n" +
         "<b>Log:</b> <a href='${env.BUILD_URL}console'>Ver console output</a>"
     )
     def encodedMessage = URLEncoder.encode(messageTemplate, "UTF-8")

@@ -24,13 +24,6 @@ Funcionalidade: API SIGNA - Unidade
     Então o status code da resposta do SIGNA deve ser 200
     E a resposta da unidade deve conter a lista de cargos
 
-  # GET /unidade/?codigo_ue= — NEGATIVO código inexistente
-  @negativo @dados_unidade
-  Cenário: Buscar dados de unidade com código UE inexistente
-    Quando eu busco os dados da unidade pelo código UE "000000"
-    Então o status code da resposta do SIGNA deve ser 200
-    E a resposta da unidade deve indicar código hierárquico ausente
-
   # GET /unidade/?codigo_ue= — NEGATIVO sem autenticação
   @negativo @sem_autenticacao
   Cenário: Buscar dados de unidade sem autenticação

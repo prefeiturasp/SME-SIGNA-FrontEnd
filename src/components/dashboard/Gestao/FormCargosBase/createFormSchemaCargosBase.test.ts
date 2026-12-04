@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import createFormSchemaCargosBase, {
   createFormSchemaCargosBaseData,
   editFormSchemaCargosBase,
+  MSG_MODULO_OBRIGATORIO,
+  VALOR_MAXIMO_MODULO,
 } from "./createFormSchemaCargosBase";
 
 const validPayload: createFormSchemaCargosBaseData = {
@@ -23,7 +25,17 @@ const validPayload: createFormSchemaCargosBaseData = {
   permite_substituicao: false,
   possui_periodo_fechado: false,
   data_fim_periodo: null,
+  modulo: {
+    turmas: [{ valor_inicial: "1", valor_final: "10", valor_modulo: "2" }],
+    turnos_diurnos: [],
+    turnos_vespertinos: [],
+    turnos_noturnos: [],
+    dre: [],
+    tipos_unidade_educacional: [],
+  },
 };
+
+const faixaVazia = { valor_inicial: "", valor_final: "", valor_modulo: "" };
 
 describe("createFormSchemaCargosBase", () => {
   it("valida payload completo quando pesquisa de licenças está habilitada", () => {
@@ -238,5 +250,113 @@ describe("editFormSchemaCargosBase", () => {
         expect.objectContaining({ path: ["data_fim_periodo"] }),
       ]),
     );
+  });
+});
+
+describe("módulo do cargo no formulário", () => {
+  const comModulo = (modulo: Partial<createFormSchemaCargosBaseData["modulo"]>) => ({
+    ...validPayload,
+    modulo: {
+      turmas: [faixaVazia],
+      turnos_diurnos: [faixaVazia],
+      turnos_vespertinos: [faixaVazia],
+      turnos_noturnos: [faixaVazia],
+      dre: [faixaVazia],
+      tipos_unidade_educacional: [{ tipos_ue: [], valor_modulo: "" }],
+      ...modulo,
+    },
+  });
+
+  it.each([
+    ["cadastro", createFormSchemaCargosBase],
+    ["edição", editFormSchemaCargosBase],
+  ])("exige ao menos uma linha preenchida no módulo (%s)", (_contexto, schema) => {
+    const result = schema.safeParse(comModulo({}));
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["modulo", "root"],
+        message: MSG_MODULO_OBRIGATORIO,
+      }),
+    ]);
+  });
+
+  it("ignora linhas totalmente vazias quando há outra linha preenchida", () => {
+    const result = createFormSchemaCargosBase.safeParse(
+      comModulo({ tipos_unidade_educacional: [{ tipos_ue: ["EMEF"], valor_modulo: "2" }] }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it("aceita zero como valor da faixa", () => {
+    const result = createFormSchemaCargosBase.safeParse(
+      comModulo({ dre: [{ valor_inicial: "0", valor_final: "0", valor_modulo: "0" }] }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it("exige todos os campos de uma faixa preenchida pela metade", () => {
+    const result = createFormSchemaCargosBase.safeParse(
+      comModulo({ turmas: [{ valor_inicial: "1", valor_final: "", valor_modulo: "" }] }),
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ path: ["modulo", "turmas", 0, "valor_final"], message: "Campo obrigatório." }),
+      expect.objectContaining({ path: ["modulo", "turmas", 0, "valor_modulo"], message: "Campo obrigatório." }),
+    ]);
+  });
+
+  it("não aceita \"Até\" menor que \"De\"", () => {
+    const result = createFormSchemaCargosBase.safeParse(
+      comModulo({ turnos_noturnos: [{ valor_inicial: "10", valor_final: "5", valor_modulo: "1" }] }),
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["modulo", "turnos_noturnos", 0, "valor_final"],
+        message: 'O valor "Até" deve ser maior ou igual ao valor "De".',
+      }),
+    ]);
+  });
+
+  it("limita os valores ao máximo aceito pela API", () => {
+    const result = createFormSchemaCargosBase.safeParse(
+      comModulo({ turmas: [{ valor_inicial: "1", valor_final: String(VALOR_MAXIMO_MODULO + 1), valor_modulo: "1" }] }),
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["modulo", "turmas", 0, "valor_final"],
+        message: `O valor deve ser no máximo ${VALOR_MAXIMO_MODULO}.`,
+      }),
+    ]);
+  });
+
+  it("exige tipos de UE e valor na configuração preenchida pela metade", () => {
+    const semTipos = createFormSchemaCargosBase.safeParse(
+      comModulo({ tipos_unidade_educacional: [{ tipos_ue: [], valor_modulo: "2" }] }),
+    );
+    const semValor = createFormSchemaCargosBase.safeParse(
+      comModulo({ tipos_unidade_educacional: [{ tipos_ue: ["EMEF"], valor_modulo: "" }] }),
+    );
+
+    expect(semTipos.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["modulo", "tipos_unidade_educacional", 0, "tipos_ue"],
+        message: "Selecione ao menos um tipo de UE.",
+      }),
+    ]);
+    expect(semValor.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["modulo", "tipos_unidade_educacional", 0, "valor_modulo"],
+        message: "Campo obrigatório.",
+      }),
+    ]);
   });
 });

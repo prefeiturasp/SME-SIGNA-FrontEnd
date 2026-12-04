@@ -51,24 +51,8 @@ yarn-error.log*
 lerna-debug.log*
 .pnpm-debug.log*
 
-# Integrações externas (não configuradas)
-
 # Planilha de apoio local, não referenciada por nenhum teste/código.
 cypress/e2e/api/planilha_automacao.xlsx
-
-# Features em desenvolvimento / rascunhos (não subir ao repositório)
-cypress/e2e/ui/consulta_rf.feature
-cypress/e2e/ui/design_portaria.feature
-cypress/e2e/ui/unidade_proponente.feature
-cypress/support/step_definitions/consulta_rf_steps.js
-cypress/support/step_definitions/design_portaria_steps.js
-cypress/support/step_definitions/unidade_proponente_steps.js
-cypress/support/locators/consulta_rf_locators.js
-cypress/support/locators/design_portaria_locators.js
-cypress/support/locators/unidade_proponente_locators.js
-# Rascunhos sem extensão .feature (notas/protótipos locais)
-cypress/e2e/ui/criaçao
-cypress/e2e/ui/criacao
 
 # Features e step definitions do SIGNA ainda não subidas ao repositório.
 # Remova estas linhas quando decidir versionar de fato.
@@ -84,9 +68,6 @@ cypress/support/step_definitions/ui/signa_stress_steps.js
 # excludeSpecPattern em cypress.config.js).
 cypress/e2e/ui/nao_executar/
 
-# Pasta plugins obsoleta (Cypress 10+ não usa)
-cypress/plugins/
-
 # Postman - coleções locais (não subir ao repositório)
 postman/
 
@@ -96,16 +77,6 @@ test_output*.txt
 
 # Artefatos de inspeção manual do navegador (Playwright)
 .playwright-mcp/
-
-# Scripts utilitários locais (não subir ao repositório)
-limpar_emojis.ps1
-
-# Estrutura cypress duplicada (criada acidentalmente)
-cypress/cypress/
-cypress/cypress.config.js
-
-# Specs de debug temporárias (remover após uso)
-cypress/e2e/debug_sidebar.cy.js
 
 # Notas e documentação temporária de desenvolvimento
 CORRECAO_*.md

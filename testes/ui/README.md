@@ -114,15 +114,12 @@ testes/ui/
 │   │       └── locators/
 │   │           ├── login_locators.js
 │   │           ├── esqueci_senha_locators.js
-│   │           ├── alterar_senha_locators.js
 │   │           ├── alterar_email_locators.js
 │   │           ├── designacao_locators.js
 │   │           ├── designacoes_locators.js
-│   │           ├── editar_designacao_locators.js
 │   │           ├── cessacao_locators.js
 │   │           ├── apostilar_locators.js
 │   │           ├── insubsistente_locators.js
-│   │           ├── visualiza_designacao_locators.js
 │   │           └── meusDados_locators.js
 │   └── fixtures/
 ├── cypress.config.js
