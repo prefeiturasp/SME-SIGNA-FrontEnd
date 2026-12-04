@@ -1,8 +1,13 @@
 // Envia ao Sorry Cypress o resultado já gravado em allure-results.
-// Uso: node scripts/enviar_sorry_cypress.js <ciBuildId> [código de saída do Cypress]
+// Uso: node scripts/enviar_sorry_cypress.js <ciBuildId> iniciar
+//      node scripts/enviar_sorry_cypress.js <ciBuildId> [código de saída do Cypress]
 //
-// Roda depois do "cypress run" e nunca altera o resultado da esteira: qualquer
-// problema vira aviso no console e o script sai com 0.
+// "iniciar" roda antes do "cypress run" e cria a build vazia: o dashboard mede a
+// duração da criação da build ao último envio. A segunda chamada, depois dos
+// testes, envia os resultados. Sem "iniciar" o envio funciona, com duração ~0.
+//
+// Nunca altera o resultado da esteira: qualquer problema vira aviso no console e
+// o script sai com 0.
 // Não lê nem envia a configuração do Cypress. Das falhas, vai só a primeira
 // linha da mensagem, com os valores do .env e números longos mascarados, porque
 // o dashboard abre sem login.
@@ -14,6 +19,7 @@ const RAIZ = process.cwd();
 const PROJETO = "SME-SIGNA";
 const LIMITE_REQUISICAO_MS = 10000;
 const LIMITE_TOTAL_MS = 90000;
+const TENTATIVAS_PRIMEIRO_SPEC = 10;
 
 function encerrar(mensagem) {
   console.log(`[Sorry Cypress] ${mensagem}`);
@@ -204,8 +210,9 @@ async function principal() {
     env.CURRENTS_API_URL ||
     "http://10.50.1.202:1234"
   ).replace(/\/+$/, "");
-  const specs = montarSpecs(Number(process.argv[3] || 0));
-  if (specs.size === 0) return encerrar("não enviado: nenhum resultado em allure-results.");
+  const iniciando = process.argv[3] === "iniciar";
+  const specs = iniciando ? new Map() : montarSpecs(Number(process.argv[3] || 0));
+  if (!iniciando && specs.size === 0) return encerrar("não enviado: nenhum resultado em allure-results.");
 
   const chamar = async (rota, corpo) => {
     const resposta = await fetch(`${servidor}${rota}`, {
@@ -230,6 +237,9 @@ async function principal() {
     projectId: PROJETO,
     recordKey: process.env.CURRENTS_RECORD_KEY || env.CURRENTS_RECORD_KEY || "somekey",
     specs: [...specs.keys()],
+    // Grupo próprio e vazio: o servidor não aceita specs novos em grupo já usado
+    // e contaria em dobro se o nome se repetisse.
+    ...(iniciando ? { group: `${ciBuildId}-inicio` } : {}),
     commit: { sha: "", branch: "", message: "", authorName: "", authorEmail: "", remoteOrigin: "" },
     platform,
     parallel: false,
@@ -238,15 +248,25 @@ async function principal() {
     testingType: "e2e",
   });
 
-  const mascarar = criarMascara(env);
-  let enviados = 0;
-  for (let i = 0; i < specs.size; i++) {
-    const instancia = await chamar(`/runs/${run.runId}/instances`, {
+  if (iniciando) return encerrar(`build ${ciBuildId} iniciada. ${run.runUrl || ""}`);
+
+  const pedirSpec = () =>
+    chamar(`/runs/${run.runId}/instances`, {
       runId: run.runId,
       groupId: run.groupId,
       machineId: run.machineId,
       platform,
     });
+
+  const mascarar = criarMascara(env);
+  let enviados = 0;
+  for (let i = 0; i < specs.size; i++) {
+    let instancia = await pedirSpec();
+    // O servidor responde antes de terminar de gravar os specs na build iniciada.
+    for (let n = 1; i === 0 && !instancia.spec && n < TENTATIVAS_PRIMEIRO_SPEC; n++) {
+      await new Promise((continuar) => setTimeout(continuar, 300));
+      instancia = await pedirSpec();
+    }
     if (!instancia.spec || !instancia.instanceId) break;
     const casos = specs.get(instancia.spec);
     if (!casos) throw new Error(`spec desconhecido devolvido pelo servidor: ${instancia.spec}`);
