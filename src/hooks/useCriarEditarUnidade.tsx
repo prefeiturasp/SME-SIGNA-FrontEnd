@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useRef } from "react";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { getDesignacaoUnidadeAction } from "@/actions/designacao-unidade";
 import {
   criarUnidadeGestaoAction,
   editarUnidadeGestaoAction,
@@ -18,7 +19,15 @@ import FormSchemaUnidade, {
 } from "@/components/dashboard/Gestao/FormUnidade/FormSchemaUnidade";
 import { useAppNotification } from "@/components/providers/NotificationProvider";
 import type { UnidadeGestao, UnidadeGestaoCampos } from "@/types/gestao";
-import { CHAVE_OPCOES_FILTRO_UNIDADES } from "./useBuscarOpcoesFiltroUnidades";
+import { dadosUnidadeDoEol, type DreEol, type UeEol } from "@/utils/gestao/unidadeEol";
+import { CHAVE_OPCOES_FILTRO_UNIDADES, useBuscarOpcoesFiltroUnidades } from "./useBuscarOpcoesFiltroUnidades";
+import { useFetchDREs, useFetchUEs } from "./useUnidades";
+
+/** DRE e UE escolhidas no EOL (modal da listagem), vindas da query string. */
+export interface OrigemEolUnidade {
+  codigoDre: string;
+  codigoUe: string;
+}
 
 export const URL_LISTAGEM_UNIDADES = "/pages/gestao/unidades";
 
@@ -49,6 +58,85 @@ export function useBuscarUnidadeById(id: number) {
   });
 }
 
+/**
+ * EH da UE no EOL. Usa o mesmo endpoint do passo 1 da designação, que é o
+ * único que devolve o código hierárquico hoje.
+ */
+export function useBuscarCodigoHierarquicoEol(codigoUe: string) {
+  return useQuery({
+    queryKey: ["get-codigo-hierarquico-eol", codigoUe],
+    queryFn: async () => {
+      const response = await getDesignacaoUnidadeAction(codigoUe);
+      if (!response.success) {
+        throw new Error(response.error);
+      }
+      return response.data.codigo_hierarquico ?? "";
+    },
+    refetchOnWindowFocus: false,
+    retry: false,
+    enabled: !!codigoUe,
+  });
+}
+
+/**
+ * Preenche o cadastro com a DRE e a UE escolhidas no EOL, uma única vez,
+ * assim que as listas do EOL e as opções já cadastradas chegam.
+ */
+export function usePreencherComEol(form: UseFormReturn<FormSchemaUnidadeData>, origem: OrigemEolUnidade | null) {
+  const notification = useAppNotification();
+  const codigoDre = origem?.codigoDre ?? "";
+  const codigoUe = origem?.codigoUe ?? "";
+
+  const { data: dres, isLoading: isLoadingDres } = useFetchDREs();
+  const { data: ues, isLoading: isLoadingUes } = useFetchUEs(codigoDre);
+  const { data: opcoes, isLoading: isLoadingOpcoes } = useBuscarOpcoesFiltroUnidades();
+  const { data: codigoHierarquico, isLoading: isLoadingCodigoHierarquico } = useBuscarCodigoHierarquicoEol(codigoUe);
+
+  const preenchido = useRef(false);
+  const ehPreenchido = useRef(false);
+
+  useEffect(() => {
+    if (!origem || preenchido.current || !dres || !ues || isLoadingOpcoes) return;
+    preenchido.current = true;
+
+    const dre = (dres as DreEol[]).find((item) => String(item.codigoDRE) === codigoDre);
+    const ue = (ues as UeEol[]).find((item) => String(item.codigoEscola) === codigoUe);
+
+    if (!dre || !ue) {
+      notification.error({
+        title: "Erro!",
+        description: "Não encontramos a unidade selecionada no EOL. Preencha os dados manualmente.",
+        clearPrevious: true,
+      });
+      return;
+    }
+
+    const dados = dadosUnidadeDoEol(dre, ue, opcoes);
+    for (const [campo, valor] of Object.entries(dados)) {
+      form.setValue(campo as keyof FormSchemaUnidadeData, valor, {
+        shouldDirty: true,
+      });
+    }
+  }, [origem, dres, ues, opcoes, isLoadingOpcoes, codigoDre, codigoUe, form, notification]);
+
+  useEffect(() => {
+    // O campo fica bloqueado enquanto busca e depois de preenchido, então o
+    // EH do EOL é a fonte da verdade.
+    if (!codigoHierarquico || ehPreenchido.current) return;
+    ehPreenchido.current = true;
+    form.setValue("codigo_hierarquico", codigoHierarquico, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }, [codigoHierarquico, form]);
+
+  return {
+    isLoadingEol: !!origem && (isLoadingDres || isLoadingUes || isLoadingOpcoes),
+    isLoadingCodigoHierarquico: !!origem && isLoadingCodigoHierarquico,
+    codigoHierarquicoDoEol: !!origem && !!codigoHierarquico,
+  };
+}
+
 export const useSalvarUnidade = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -64,7 +152,9 @@ export const useSalvarUnidade = () => {
     },
     // Uma DRE ou um tipo de UE novo precisa aparecer nas opções do filtro.
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [CHAVE_OPCOES_FILTRO_UNIDADES] });
+      void queryClient.invalidateQueries({
+        queryKey: [CHAVE_OPCOES_FILTRO_UNIDADES],
+      });
     },
   });
 };
@@ -109,7 +199,7 @@ const mensagemErroSalvarUnidade = (error: unknown, editando: boolean) => {
     : "Não conseguimos cadastrar a unidade. Por favor, tente novamente.";
 };
 
-export function useCriarEditarUnidade(id: number | null = null) {
+export function useCriarEditarUnidade(id: number | null = null, origemEol: OrigemEolUnidade | null = null) {
   const router = useRouter();
   const notification = useAppNotification();
   const salvarUnidade = useSalvarUnidade();
@@ -125,6 +215,12 @@ export function useCriarEditarUnidade(id: number | null = null) {
     defaultValues: { ...defaultValuesUnidade },
     mode: "onChange",
   });
+
+  // Na edição a unidade já existe: os dados do EOL só servem para o cadastro.
+  const { isLoadingEol, isLoadingCodigoHierarquico, codigoHierarquicoDoEol } = usePreencherComEol(
+    form,
+    id ? null : origemEol
+  );
 
   useEffect(() => {
     if (unidade) {
@@ -155,7 +251,10 @@ export function useCriarEditarUnidade(id: number | null = null) {
     } catch (error) {
       if (error instanceof ErroSalvarUnidade && error.errosCampos) {
         for (const [campo, mensagem] of Object.entries(error.errosCampos)) {
-          form.setError(campo as keyof FormSchemaUnidadeData, { type: "server", message: mensagem });
+          form.setError(campo as keyof FormSchemaUnidadeData, {
+            type: "server",
+            message: mensagem,
+          });
         }
       }
 
@@ -170,7 +269,10 @@ export function useCriarEditarUnidade(id: number | null = null) {
   return {
     form,
     onSubmitForm,
-    isLoadingUnidade,
+    isLoadingUnidade: isLoadingUnidade || isLoadingEol,
+    isLoadingCodigoHierarquico,
+    codigoHierarquicoDoEol,
+    vindoDoEol: !id && !!origemEol,
     isPending: salvarUnidade.isPending,
   };
 }

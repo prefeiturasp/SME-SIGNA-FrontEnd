@@ -6,7 +6,17 @@ import FormUnidade, { ArtigoOpcoes } from "./FormUnidade";
 
 let formRef: UseFormReturn<Record<string, string>> | null = null;
 
-const Wrapper = ({ semObservacoes = false }: { semObservacoes?: boolean }) => {
+const Wrapper = ({
+  semObservacoes = false,
+  codigoUeBloqueado,
+  codigoHierarquicoBloqueado,
+  isLoadingCodigoHierarquico,
+}: {
+  semObservacoes?: boolean;
+  codigoUeBloqueado?: boolean;
+  codigoHierarquicoBloqueado?: boolean;
+  isLoadingCodigoHierarquico?: boolean;
+}) => {
   const form = useForm<Record<string, string>>({
     defaultValues: {
       nome: "EMEF Teste",
@@ -25,7 +35,11 @@ const Wrapper = ({ semObservacoes = false }: { semObservacoes?: boolean }) => {
   }, [form]);
   return (
     <FormProvider {...form}>
-      <FormUnidade />
+      <FormUnidade
+        codigoUeBloqueado={codigoUeBloqueado}
+        codigoHierarquicoBloqueado={codigoHierarquicoBloqueado}
+        isLoadingCodigoHierarquico={isLoadingCodigoHierarquico}
+      />
     </FormProvider>
   );
 };
@@ -51,6 +65,31 @@ describe("FormUnidade", () => {
     ].forEach((testId) => expect(screen.getByTestId(testId)).toBeInTheDocument());
 
     expect(screen.getByTestId("input-nome")).toHaveValue("EMEF Teste");
+  });
+
+  it("deixa código da UE e EH editáveis por padrão", () => {
+    render(<Wrapper />);
+
+    expect(screen.getByTestId("input-codigo_ue")).toBeEnabled();
+    expect(screen.getByTestId("input-codigo_hierarquico")).toBeEnabled();
+  });
+
+  it("bloqueia o código da UE vindo do EOL e o EH enquanto busca", () => {
+    render(<Wrapper codigoUeBloqueado isLoadingCodigoHierarquico />);
+
+    expect(screen.getByTestId("input-codigo_ue")).toBeDisabled();
+    expect(screen.getByTestId("input-codigo_hierarquico")).toBeDisabled();
+    expect(screen.getByTestId("input-codigo_hierarquico")).toHaveAttribute("placeholder", "Buscando no EOL...");
+  });
+
+  it("bloqueia o EH que veio do EOL", () => {
+    render(<Wrapper codigoHierarquicoBloqueado />);
+
+    expect(screen.getByTestId("input-codigo_hierarquico")).toBeDisabled();
+    expect(screen.getByTestId("input-codigo_hierarquico")).toHaveAttribute(
+      "placeholder",
+      "Digite os 15 dígitos do EH..."
+    );
   });
 
   it("mostra observações vazias quando o valor não existe", () => {

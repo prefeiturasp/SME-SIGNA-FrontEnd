@@ -1,6 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Alert } from "antd";
+import { TriangleAlert } from "lucide-react";
 import { FormProvider } from "react-hook-form";
 import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import FundoBranco from "@/components/dashboard/FundoBranco/QuadroBranco";
@@ -20,7 +23,19 @@ export default function CriarEditarUnidade() {
   const id = parseIdUnidade(searchParams.get("id"));
   const editando = id !== null;
 
-  const { form, onSubmitForm, isLoadingUnidade, isPending } = useCriarEditarUnidade(id);
+  const codigoDre = searchParams.get("codigo_dre");
+  const codigoUe = searchParams.get("codigo_ue");
+  const origemEol = useMemo(() => (codigoDre && codigoUe ? { codigoDre, codigoUe } : null), [codigoDre, codigoUe]);
+
+  const {
+    form,
+    onSubmitForm,
+    isLoadingUnidade,
+    isLoadingCodigoHierarquico,
+    codigoHierarquicoDoEol,
+    vindoDoEol,
+    isPending,
+  } = useCriarEditarUnidade(id, origemEol);
 
   const titulo = editando ? "Editar unidade" : "Cadastrar unidade";
 
@@ -70,7 +85,23 @@ export default function CriarEditarUnidade() {
             subtitle="Preencha os dados da unidade. O nome oficial e o artigo são usados nos textos publicados (lauda e texto SEI)."
           />
 
-          <FormUnidade />
+          {vindoDoEol ? (
+            <div className="mb-6">
+              <Alert
+                title={<span className="font-bold text-[14px]">Revise o nome da unidade</span>}
+                description="Os dados foram trazidos do EOL, onde o nome costuma vir abreviado e em caixa alta. Ajuste o nome para o nome oficial, que será usado nos textos publicados, e confira o artigo."
+                type="warning"
+                showIcon
+                icon={<TriangleAlert style={{ color: "#B7A100" }} className="w-[20px] h-[20px]" />}
+              />
+            </div>
+          ) : null}
+
+          <FormUnidade
+            codigoUeBloqueado={vindoDoEol}
+            codigoHierarquicoBloqueado={editando || codigoHierarquicoDoEol}
+            isLoadingCodigoHierarquico={isLoadingCodigoHierarquico}
+          />
         </FundoBranco>
       </form>
     </FormProvider>

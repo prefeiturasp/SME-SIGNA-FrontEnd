@@ -30,7 +30,27 @@ vi.mock("@/components/dashboard/PageHeader/PageHeader", () => ({
 }));
 
 vi.mock("@/components/dashboard/Gestao/FormUnidade/FormUnidade", () => ({
-  default: () => <div data-testid="form-unidade" />,
+  default: (props: {
+    codigoUeBloqueado: boolean;
+    codigoHierarquicoBloqueado: boolean;
+    isLoadingCodigoHierarquico: boolean;
+  }) => (
+    <div
+      data-testid="form-unidade"
+      data-bloqueado={String(props.codigoUeBloqueado)}
+      data-carregando-eh={String(props.isLoadingCodigoHierarquico)}
+      data-eh-bloqueado={String(props.codigoHierarquicoBloqueado)}
+    />
+  ),
+}));
+
+vi.mock("antd", () => ({
+  Alert: ({ title, description }: { title: ReactNode; description: ReactNode }) => (
+    <div data-testid="alerta-eol">
+      {title}
+      {description}
+    </div>
+  ),
 }));
 
 vi.mock("@/components/ui/FullPageLoader", () => ({
@@ -39,12 +59,21 @@ vi.mock("@/components/ui/FullPageLoader", () => ({
 
 const onSubmitForm = vi.fn();
 
-const Pagina = ({ isLoadingUnidade = false, isPending = false }) => {
+const Pagina = ({
+  isLoadingUnidade = false,
+  isPending = false,
+  vindoDoEol = false,
+  isLoadingCodigoHierarquico = false,
+  codigoHierarquicoDoEol = false,
+}) => {
   const form = useForm({ defaultValues: { nome: "EMEF" } });
   vi.mocked(useCriarEditarUnidade).mockReturnValue({
     form: form as never,
     onSubmitForm,
     isLoadingUnidade,
+    isLoadingCodigoHierarquico,
+    codigoHierarquicoDoEol,
+    vindoDoEol,
     isPending,
   });
   return <CriarEditarUnidade />;
@@ -53,13 +82,15 @@ const Pagina = ({ isLoadingUnidade = false, isPending = false }) => {
 describe("Página de cadastro/edição de unidade", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    searchParamsGet.mockReturnValue(null);
+    searchParamsGet.mockImplementation(() => null);
   });
 
   it("abre em modo de cadastro sem id", () => {
     render(<Pagina />);
 
-    expect(useCriarEditarUnidade).toHaveBeenCalledWith(null);
+    expect(useCriarEditarUnidade).toHaveBeenCalledWith(null, null);
+    expect(screen.queryByTestId("alerta-eol")).not.toBeInTheDocument();
+    expect(screen.getByTestId("form-unidade")).toHaveAttribute("data-bloqueado", "false");
     expect(screen.getByRole("heading", { name: "Cadastrar unidade" })).toBeInTheDocument();
     expect(screen.getByTestId("botao-salvar-unidade")).toHaveTextContent("Cadastrar unidade");
     expect(screen.getByTestId("form-unidade")).toBeInTheDocument();
@@ -67,12 +98,41 @@ describe("Página de cadastro/edição de unidade", () => {
   });
 
   it("abre em modo de edição com id válido", () => {
-    searchParamsGet.mockReturnValue("8");
+    searchParamsGet.mockImplementation((chave: string) => (chave === "id" ? "8" : null));
     render(<Pagina />);
 
-    expect(useCriarEditarUnidade).toHaveBeenCalledWith(8);
+    expect(useCriarEditarUnidade).toHaveBeenCalledWith(8, null);
     expect(screen.getByRole("heading", { name: "Editar unidade" })).toBeInTheDocument();
     expect(screen.getByTestId("botao-salvar-unidade")).toHaveTextContent("Salvar");
+    expect(screen.getByTestId("form-unidade")).toHaveAttribute("data-eh-bloqueado", "true");
+  });
+
+  it("repassa a DRE e a UE do EOL e mostra o aviso de revisão", () => {
+    const params: Record<string, string> = { codigo_dre: "108100", codigo_ue: "090450" };
+    searchParamsGet.mockImplementation((chave: string) => params[chave] ?? null);
+    render(<Pagina vindoDoEol isLoadingCodigoHierarquico />);
+
+    expect(useCriarEditarUnidade).toHaveBeenCalledWith(null, { codigoDre: "108100", codigoUe: "090450" });
+    expect(screen.getByTestId("alerta-eol")).toHaveTextContent("Revise o nome da unidade");
+    expect(screen.getByTestId("form-unidade")).toHaveAttribute("data-bloqueado", "true");
+    expect(screen.getByTestId("form-unidade")).toHaveAttribute("data-carregando-eh", "true");
+    expect(screen.getByTestId("form-unidade")).toHaveAttribute("data-eh-bloqueado", "false");
+  });
+
+  it("bloqueia o EH que veio do EOL", () => {
+    const params: Record<string, string> = { codigo_dre: "108100", codigo_ue: "090450" };
+    searchParamsGet.mockImplementation((chave: string) => params[chave] ?? null);
+    render(<Pagina vindoDoEol codigoHierarquicoDoEol />);
+
+    expect(screen.getByTestId("form-unidade")).toHaveAttribute("data-eh-bloqueado", "true");
+  });
+
+  it("ignora o EOL quando falta a UE", () => {
+    const params: Record<string, string> = { codigo_dre: "108100" };
+    searchParamsGet.mockImplementation((chave: string) => params[chave] ?? null);
+    render(<Pagina />);
+
+    expect(useCriarEditarUnidade).toHaveBeenCalledWith(null, null);
   });
 
   it("mostra o carregamento e desabilita o botão enquanto busca", () => {

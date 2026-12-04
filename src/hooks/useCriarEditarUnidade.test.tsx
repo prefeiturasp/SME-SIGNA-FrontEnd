@@ -11,8 +11,12 @@ import {
 import {
   criarUnidadeGestaoAction,
   editarUnidadeGestaoAction,
+  fetchOpcoesFiltroUnidadesAction,
   fetchUnidadeGestaoByIdAction,
 } from "@/actions/unidades-gestao";
+import { getDREs, getUEs } from "@/actions/unidades";
+import { getDesignacaoUnidadeAction } from "@/actions/designacao-unidade";
+import type { DesignacaoUnidadeResult } from "@/types/designacao-unidade";
 import type { UnidadeGestao } from "@/types/gestao";
 import type { FormSchemaUnidadeData } from "@/components/dashboard/Gestao/FormUnidade/FormSchemaUnidade";
 
@@ -34,6 +38,16 @@ vi.mock("@/actions/unidades-gestao", () => ({
   criarUnidadeGestaoAction: vi.fn(),
   editarUnidadeGestaoAction: vi.fn(),
   fetchUnidadeGestaoByIdAction: vi.fn(),
+  fetchOpcoesFiltroUnidadesAction: vi.fn(),
+}));
+
+vi.mock("@/actions/unidades", () => ({
+  getDREs: vi.fn(),
+  getUEs: vi.fn(),
+}));
+
+vi.mock("@/actions/designacao-unidade", () => ({
+  getDesignacaoUnidadeAction: vi.fn(),
 }));
 
 const unidade: UnidadeGestao = {
@@ -114,9 +128,115 @@ describe("unidadeParaFormulario", () => {
   });
 });
 
+const origemEol = { codigoDre: "108100", codigoUe: "090450" };
+
+const respostaEh = (codigo_hierarquico: string | null): DesignacaoUnidadeResult =>
+  ({ success: true, data: { codigo_hierarquico } }) as unknown as DesignacaoUnidadeResult;
+
 describe("useCriarEditarUnidade", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fetchOpcoesFiltroUnidadesAction).mockResolvedValue({
+      success: true,
+      data: { dres: ["Diretoria Regional de Educação Butantã"], tipos_ue: ["EMEF"] },
+    });
+    vi.mocked(getDREs).mockResolvedValue([
+      { codigoDRE: "108100", nomeDRE: "DIRETORIA REGIONAL DE EDUCACAO BUTANTA", siglaDRE: "DRE - BT" },
+    ]);
+    vi.mocked(getUEs).mockResolvedValue([
+      { codigoEscola: "090450", nomeEscola: "PROF JOAO", siglaTipoEscola: "EMEF   " },
+    ]);
+    vi.mocked(getDesignacaoUnidadeAction).mockResolvedValue(respostaEh("123456789012345"));
+  });
+
+  it("preenche o cadastro com a DRE, a UE e o EH do EOL", async () => {
+    const { result } = renderHook(() => useCriarEditarUnidade(null, origemEol), { wrapper });
+
+    expect(result.current.vindoDoEol).toBe(true);
+    await waitFor(() => expect(result.current.form.getValues("nome")).toBe("EMEF PROF JOAO"));
+    await waitFor(() =>
+      expect(result.current.form.getValues("codigo_hierarquico")).toBe("123456789012345")
+    );
+    expect(result.current.form.getValues()).toEqual(
+      expect.objectContaining({
+        dre: "Diretoria Regional de Educação Butantã",
+        tipo_ue: "EMEF",
+        codigo_ue: "090450",
+        artigo: "a",
+      })
+    );
+    expect(getUEs).toHaveBeenCalledWith("108100", undefined);
+    expect(getDesignacaoUnidadeAction).toHaveBeenCalledWith("090450");
+    expect(result.current.isLoadingUnidade).toBe(false);
+    expect(result.current.isLoadingCodigoHierarquico).toBe(false);
+    expect(result.current.codigoHierarquicoDoEol).toBe(true);
+  });
+
+  it("usa o EH do EOL mesmo que o campo já tenha valor", async () => {
+    let resolverEh: (valor: DesignacaoUnidadeResult) => void = () => {};
+    vi.mocked(getDesignacaoUnidadeAction).mockReturnValue(
+      new Promise((resolve) => {
+        resolverEh = resolve;
+      })
+    );
+    const { result } = renderHook(() => useCriarEditarUnidade(null, origemEol), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoadingCodigoHierarquico).toBe(true));
+    act(() => result.current.form.setValue("codigo_hierarquico", "999999999999999"));
+    await act(async () => resolverEh(respostaEh("123456789012345")));
+
+    await waitFor(() => expect(result.current.isLoadingCodigoHierarquico).toBe(false));
+    expect(result.current.form.getValues("codigo_hierarquico")).toBe("123456789012345");
+  });
+
+  it("deixa o EH vazio quando o EOL não o encontra", async () => {
+    vi.mocked(getDesignacaoUnidadeAction).mockResolvedValue(respostaEh(null));
+    const { result } = renderHook(() => useCriarEditarUnidade(null, origemEol), { wrapper });
+
+    await waitFor(() => expect(result.current.form.getValues("nome")).toBe("EMEF PROF JOAO"));
+    await waitFor(() => expect(result.current.isLoadingCodigoHierarquico).toBe(false));
+    expect(result.current.form.getValues("codigo_hierarquico")).toBe("");
+    expect(result.current.codigoHierarquicoDoEol).toBe(false);
+  });
+
+  it("deixa o EH vazio quando a busca no EOL falha", async () => {
+    vi.mocked(getDesignacaoUnidadeAction).mockResolvedValue({ success: false, error: "timeout" });
+    const { result } = renderHook(() => useCriarEditarUnidade(null, origemEol), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoadingCodigoHierarquico).toBe(false));
+    expect(result.current.form.getValues("codigo_hierarquico")).toBe("");
+    expect(result.current.codigoHierarquicoDoEol).toBe(false);
+  });
+
+  it("avisa quando a UE escolhida não está mais no EOL", async () => {
+    vi.mocked(getUEs).mockResolvedValue([]);
+    const { result } = renderHook(() => useCriarEditarUnidade(null, origemEol), { wrapper });
+
+    await waitFor(() =>
+      expect(errorMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: "Não encontramos a unidade selecionada no EOL. Preencha os dados manualmente.",
+        })
+      )
+    );
+    expect(result.current.form.getValues("nome")).toBe("");
+  });
+
+  it("avisa quando a DRE escolhida não está no EOL", async () => {
+    vi.mocked(getDREs).mockResolvedValue([]);
+    renderHook(() => useCriarEditarUnidade(null, origemEol), { wrapper });
+
+    await waitFor(() => expect(errorMock).toHaveBeenCalled());
+  });
+
+  it("ignora o EOL na edição", async () => {
+    vi.mocked(fetchUnidadeGestaoByIdAction).mockResolvedValue({ success: true, data: unidade });
+    const { result } = renderHook(() => useCriarEditarUnidade(4, origemEol), { wrapper });
+
+    await waitFor(() => expect(result.current.form.getValues("nome")).toBe("EMEF Teste"));
+    expect(result.current.vindoDoEol).toBe(false);
+    expect(getUEs).not.toHaveBeenCalled();
+    expect(getDesignacaoUnidadeAction).not.toHaveBeenCalled();
   });
 
   it("cadastra a unidade e volta para a listagem", async () => {

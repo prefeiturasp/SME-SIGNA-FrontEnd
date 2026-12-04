@@ -11,7 +11,19 @@ export const ArtigoOpcoes = [
   { value: 'o', label: 'o — “no CEI …”' },
 ];
 
-const FormUnidade: React.FC = () => {
+interface FormUnidadeProps {
+  /** Código da UE vindo do EOL: não pode ser trocado no cadastro. */
+  codigoUeBloqueado?: boolean;
+  codigoHierarquicoBloqueado?: boolean;
+  /** Enquanto o EH é buscado no EOL. */
+  isLoadingCodigoHierarquico?: boolean;
+}
+
+const FormUnidade: React.FC<FormUnidadeProps> = ({
+  codigoUeBloqueado = false,
+  codigoHierarquicoBloqueado = false,
+  isLoadingCodigoHierarquico = false,
+}) => {
   const { register, control } = useFormContext();
 
   return (
@@ -39,7 +51,8 @@ const FormUnidade: React.FC = () => {
           control={control}
           name="codigo_hierarquico"
           label="Código hierárquico (EH)*"
-          placeholder="Digite os 15 dígitos do EH..."
+          placeholder={isLoadingCodigoHierarquico ? "Buscando no EOL..." : "Digite os 15 dígitos do EH..."}
+          disabled={isLoadingCodigoHierarquico || codigoHierarquicoBloqueado}
           dataTestId="input-codigo_hierarquico"
           maxLength={15}
         />
@@ -55,6 +68,7 @@ const FormUnidade: React.FC = () => {
             </Tooltip>
           </>}
           placeholder="Digite o código da UE..."
+          disabled={codigoUeBloqueado}
           dataTestId="input-codigo_ue"
           maxLength={20}
         />

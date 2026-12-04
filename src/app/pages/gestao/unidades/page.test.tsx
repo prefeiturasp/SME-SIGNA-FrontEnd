@@ -4,10 +4,37 @@ import { useForm } from "react-hook-form";
 import Unidades from "./page";
 import { useVisualizarUnidades } from "@/hooks/useVisualizarUnidades";
 
-const { pushMock, listagemSpy, filtroSpy } = vi.hoisted(() => ({
+const { pushMock, listagemSpy, filtroSpy, modalSpy } = vi.hoisted(() => ({
   pushMock: vi.fn(),
   listagemSpy: vi.fn(),
   filtroSpy: vi.fn(),
+  modalSpy: vi.fn(),
+}));
+
+interface ModalMockProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: (values: { codigo_dre: string; codigo_ue: string }) => void;
+  onCadastrarSemEol: () => void;
+}
+
+vi.mock("@/components/dashboard/Gestao/ModalSelecaoDeUnidadeEol/ModalSelecaoDeUnidadeEol", () => ({
+  default: (props: ModalMockProps) => {
+    modalSpy(props);
+    return props.isOpen ? (
+      <div data-testid="modal-eol">
+        <button type="button" onClick={() => props.onConfirm({ codigo_dre: "108100", codigo_ue: "090450" })}>
+          confirmar
+        </button>
+        <button type="button" onClick={props.onCadastrarSemEol}>
+          manual
+        </button>
+        <button type="button" onClick={props.onClose}>
+          fechar
+        </button>
+      </div>
+    ) : null;
+  },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -75,12 +102,43 @@ describe("Página de unidades", () => {
     expect(listagemSpy).toHaveBeenLastCalledWith(expect.objectContaining({ data: [], total: 0 }));
   });
 
-  it("vai para o cadastro ao clicar em Cadastrar nova unidade", () => {
+  it("abre o modal do EOL ao clicar em Cadastrar nova unidade", () => {
+    render(<Pagina />);
+
+    expect(screen.queryByTestId("modal-eol")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("botao-cadastrar-unidade"));
+
+    expect(screen.getByTestId("modal-eol")).toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it("vai para o cadastro com a DRE e a UE escolhidas no EOL", () => {
     render(<Pagina />);
 
     fireEvent.click(screen.getByTestId("botao-cadastrar-unidade"));
+    fireEvent.click(screen.getByText("confirmar"));
+
+    expect(pushMock).toHaveBeenCalledWith(
+      "/pages/gestao/criar-editar-unidade?codigo_dre=108100&codigo_ue=090450"
+    );
+  });
+
+  it("vai para o cadastro manual", () => {
+    render(<Pagina />);
+
+    fireEvent.click(screen.getByTestId("botao-cadastrar-unidade"));
+    fireEvent.click(screen.getByText("manual"));
 
     expect(pushMock).toHaveBeenCalledWith("/pages/gestao/criar-editar-unidade");
+  });
+
+  it("fecha o modal", () => {
+    render(<Pagina />);
+
+    fireEvent.click(screen.getByTestId("botao-cadastrar-unidade"));
+    fireEvent.click(screen.getByText("fechar"));
+
+    expect(screen.queryByTestId("modal-eol")).not.toBeInTheDocument();
   });
 
   it("submete o filtro", async () => {
