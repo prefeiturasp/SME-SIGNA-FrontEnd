@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Alert, Card } from "antd";
 import { Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import CartaoEtapas from "@/components/ui/CartaoEtapas/CartaoEtapas";
+import CardEtapas from "@/components/ui/CardEtapas/CardEtapas";
 import { ETAPAS_DESIGNACAO } from "@/components/dashboard/Designacao/etapasDesignacao";
 import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import BotoesDeNavegacao from "@/components/dashboard/Designacao/BotoesDeNavegacao";
@@ -233,7 +233,7 @@ export default function DesignacoesPasso3() {
         showBackButton={false}
       />
 
-      <CartaoEtapas {...ETAPAS_DESIGNACAO} etapaAtual={2} />
+      <CardEtapas {...ETAPAS_DESIGNACAO} etapaAtual={2} />
 
       <Card
         title={<span className="text-[#333]">Designação</span>}

@@ -4,11 +4,11 @@ import React from "react";
 import { Card, ConfigProvider, Flex, Typography, theme } from "antd";
 import ItemEtapa from "./ItemEtapa";
 import { montarEtapas } from "./etapas";
-import { TEMA_CARTAO_ETAPAS } from "./temaEtapas";
+import { TEMA_CARD_ETAPAS } from "./temaEtapas";
 
 const { Title, Text } = Typography;
 
-export interface CartaoEtapasProps {
+export interface CardEtapasProps {
   readonly titulo: string;
   readonly descricao?: string;
   readonly etapas: readonly string[];
@@ -16,7 +16,7 @@ export interface CartaoEtapasProps {
   readonly className?: string;
 }
 
-function ConteudoCartaoEtapas({ titulo, descricao, etapas, etapaAtual, className }: CartaoEtapasProps) {
+function ConteudoCardEtapas({ titulo, descricao, etapas, etapaAtual, className }: CardEtapasProps) {
   const { token } = theme.useToken();
   const itensEtapa = montarEtapas(etapas, etapaAtual);
 
@@ -25,7 +25,7 @@ function ConteudoCartaoEtapas({ titulo, descricao, etapas, etapaAtual, className
       variant="borderless"
       className={className}
       styles={{ body: { padding: token.paddingLG } }}
-      data-testid="cartao-etapas"
+      data-testid="card-etapas"
     >
       <Flex vertical gap={16}>
         <Flex vertical gap={8}>
@@ -42,12 +42,12 @@ function ConteudoCartaoEtapas({ titulo, descricao, etapas, etapaAtual, className
   );
 }
 
-const CartaoEtapas: React.FC<CartaoEtapasProps> = (props) => {
+const CardEtapas: React.FC<CardEtapasProps> = (props) => {
   return (
-    <ConfigProvider theme={TEMA_CARTAO_ETAPAS}>
-      <ConteudoCartaoEtapas {...props} />
+    <ConfigProvider theme={TEMA_CARD_ETAPAS}>
+      <ConteudoCardEtapas {...props} />
     </ConfigProvider>
   );
 };
 
-export default CartaoEtapas;
+export default CardEtapas;

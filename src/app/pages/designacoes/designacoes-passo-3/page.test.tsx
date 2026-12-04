@@ -59,7 +59,7 @@ vi.mock("@/components/dashboard/PageHeader/PageHeader", () => ({
   default: ({ title }: { title: ReactNode }) => <h1>{title}</h1>,
 }));
 
-vi.mock("@/components/ui/CartaoEtapas/CartaoEtapas", () => ({
+vi.mock("@/components/ui/CardEtapas/CardEtapas", () => ({
   default: ({ etapaAtual }: { etapaAtual: number }) => <div data-testid="stepper">Passo {etapaAtual}</div>,
 }));
 

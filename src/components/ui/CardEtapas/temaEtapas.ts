@@ -7,7 +7,7 @@ const COR_INDISPONIVEL = "#9CA3B9";
 const COR_TEXTO = "#313131";
 const COR_BRANCA = "#FFFFFF";
 
-export const TEMA_CARTAO_ETAPAS: ThemeConfig = {
+export const TEMA_CARD_ETAPAS: ThemeConfig = {
   token: {
     borderRadiusLG: 8,
     boxShadowTertiary: "0 0 6px 0 rgba(0, 0, 0, 0.12)",

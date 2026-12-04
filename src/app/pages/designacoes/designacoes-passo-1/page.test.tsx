@@ -137,7 +137,7 @@ vi.mock("@/components/dashboard/PageHeader/PageHeader", () => ({
   ),
 }));
 
-vi.mock("@/components/ui/CartaoEtapas/CartaoEtapas", () => ({
+vi.mock("@/components/ui/CardEtapas/CardEtapas", () => ({
   __esModule: true,
   default: () => <div data-testid="stepper-designacao" />,
 }));
