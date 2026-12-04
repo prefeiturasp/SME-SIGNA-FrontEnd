@@ -49,6 +49,7 @@ pipeline {
                                             npm install && \
                                             npm install cypress@\"$CYPRESS_VERSION\" \
                                             @shelex/cypress-allure-plugin@2.41.2 mocha-allure-reporter@1.4.0 crypto-js@4.1.1 --save-dev && \
+                                            (node scripts/enviar_sorry_cypress.js SME-SIGNA_JENKINS-MANUAL-${BUILD_NUMBER} iniciar || true) && \
                                             npx cypress run \
                                                 --browser chrome \
                                                 --headless \
