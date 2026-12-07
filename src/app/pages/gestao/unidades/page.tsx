@@ -50,7 +50,7 @@ export default function Unidades() {
       <FundoBranco className="mb-4 mt-8">
         <SimpleTableHeader
           title="Cadastro de unidades"
-          subtitle="Gerencie o nome oficial das unidades escolares e administrativas utilizado nos textos publicados (lauda e texto SEI)."
+          subtitle="Gerencie as unidades educacionais que compõem os textos de lauda e SEI."
         />
 
         <div className="flex flex-col gap-8">

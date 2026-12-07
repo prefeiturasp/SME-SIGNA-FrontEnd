@@ -49,7 +49,7 @@ export default function ModalSelecaoDeUnidadeEol({
           <DialogHeader className="mb-4">
             <DialogTitle className="text-[20px] font-bold">Selecione uma unidade</DialogTitle>
             <DialogDescription className="text-sm text-black">
-              Escolha a DRE e a unidade no EOL. Após a seleção, você poderá revisar os dados e completar o cadastro com o nome oficial da unidade.
+              Selecione a DRE e a unidade educacional ou, caso não encontre a unidade, prossiga com o cadastro manual.
             </DialogDescription>
           </DialogHeader>
 

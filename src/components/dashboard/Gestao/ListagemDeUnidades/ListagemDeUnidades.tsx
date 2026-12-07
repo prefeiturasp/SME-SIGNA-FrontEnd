@@ -31,7 +31,7 @@ const ListagemDeUnidades: React.FC<ListagemDeUnidadesProps> = ({
   const columns: TableProps<UnidadeGestao>['columns'] = [
     { title: 'Nome da unidade', dataIndex: 'nome', key: 'nome', width: '30%' },
     { title: 'Código hierárquico (EH)', dataIndex: 'codigo_hierarquico', key: 'codigo_hierarquico', width: '170px' },
-    { title: 'Código da UE', dataIndex: 'codigo_ue', key: 'codigo_ue', width: '120px', render: exibirOuTraco },
+    { title: 'Código EOL', dataIndex: 'codigo_ue', key: 'codigo_ue', width: '120px', render: exibirOuTraco },
     { title: 'DRE', dataIndex: 'dre', key: 'dre' },
     { title: 'Tipo de UE', dataIndex: 'tipo_ue', key: 'tipo_ue', width: '110px' },
     { title: 'Distrito', dataIndex: 'distrito', key: 'distrito', render: exibirOuTraco },

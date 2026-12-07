@@ -37,7 +37,7 @@ const FiltroDeUnidades: React.FC<Props> = ({ onClear }) => {
             control={control}
             name="nome"
             label="Nome da unidade"
-            placeholder="Digite o nome da unidade..."
+            placeholder="Exemplo: João da Silva, Prof."
             dataTestId="input-nome"
           />
         </div>
@@ -46,7 +46,7 @@ const FiltroDeUnidades: React.FC<Props> = ({ onClear }) => {
           control={control}
           name="codigo_hierarquico"
           label="Código hierárquico (EH)"
-          placeholder="Digite o EH..."
+          placeholder="Exemplo: 000000000000000"
           dataTestId="input-codigo_hierarquico"
           maxLength={15}
         />
@@ -54,8 +54,8 @@ const FiltroDeUnidades: React.FC<Props> = ({ onClear }) => {
           register={register}
           control={control}
           name="codigo_ue"
-          label="Código da UE (EOL)"
-          placeholder="Digite o código da UE..."
+          label="Código EOL"
+          placeholder="Exemplo: 000000"
           dataTestId="input-codigo_ue"
         />
         <MultiSelectField
