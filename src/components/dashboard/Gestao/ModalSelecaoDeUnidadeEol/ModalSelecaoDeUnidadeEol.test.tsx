@@ -112,7 +112,7 @@ describe("ModalSelecaoDeUnidadeEol", () => {
 
     expect(screen.getByText("Selecione uma unidade")).toBeInTheDocument();
     expect(screen.getByTestId("select-ue-eol")).toBeDisabled();
-    expect(screen.getByLabelText("Selecione a DRE primeiro")).toBeInTheDocument();
+    expect(screen.getByLabelText("Selecione")).toBeInTheDocument();
     expect(screen.queryByTestId("botao-cadastrar-sem-eol")).not.toBeInTheDocument();
   });
 
@@ -129,6 +129,8 @@ describe("ModalSelecaoDeUnidadeEol", () => {
 
     const ue = screen.getByTestId("select-ue-eol");
     expect(ue).toBeEnabled();
+    expect(screen.getByText("Unidade educacional")).toBeInTheDocument();
+    expect(screen.getByLabelText("Digite o nome da unidade educacional")).toBeInTheDocument();
     fireEvent.change(ue, { target: { value: "090450" } });
     fireEvent.click(screen.getByTestId("botao-continuar-selecao-de-unidade"));
 
@@ -166,6 +168,8 @@ describe("ModalSelecaoDeUnidadeEol", () => {
     const onCadastrarSemEol = vi.fn();
     render(<Modal onCadastrarSemEol={onCadastrarSemEol} />);
 
+    expect(screen.getByText(/A unidade não está no EOL\?/)).toBeInTheDocument();
+    expect(screen.getByTestId("botao-cadastrar-sem-eol")).toHaveTextContent("Cadastre manualmente");
     fireEvent.click(screen.getByTestId("botao-cadastrar-sem-eol"));
 
     expect(handleCloseMock).toHaveBeenCalled();
