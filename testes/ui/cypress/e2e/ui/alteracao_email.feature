@@ -2,6 +2,7 @@
 Funcionalidade: Alteração de e-mail
 
   # CENÁRIO 1 — Validar opções na seção Meus Dados [ATIVO]
+  @esteira
   Cenário: Usuário valida as opções de alteração na seção Meus Dados
     Dado que o usuário realizou o login com sucesso
     E o usuário está na página principal do sistema

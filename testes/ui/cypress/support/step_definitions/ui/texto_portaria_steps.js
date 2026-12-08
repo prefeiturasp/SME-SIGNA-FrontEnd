@@ -73,6 +73,20 @@ When('seleciona uma opção aleatória no campo {string} do cadastro de texto de
     })
 })
 
+// Status fixo "Inativo" nos cadastros: o backend gera o texto SEI com o modelo
+// ATIVO mais recente de cada tipo de portaria/ato pai/tipo de cargo
+// (/designacao/textos-sei/preview/). Com Status aleatório, os modelos "QA
+// automação" (texto "QA texto 0X", sem "PORTARIA Nº") viravam o padrão do
+// sistema e quebravam atos_novos/editar_atos (ex.: modelo 97 em 13/11/2026).
+When('seleciona a opção {string} no campo {string} do cadastro de texto de portaria', (opcao, campo) => {
+  textoPortariaPack.cadastro.comboboxPorLabel(campo).should('be.visible').click()
+
+  cy.get('[role="listbox"] [role="option"]', { timeout: 10000 })
+    .contains(new RegExp(`^\\s*${opcao}\\s*$`, 'i'))
+    .should('be.visible')
+    .click()
+})
+
 // Nome único por execução (sufixo de timestamp), guardado em
 // "@nomeModeloCriado" para as validações pós-submit conferirem depois.
 When('preenche o campo {string} do cadastro de texto de portaria com um nome único de automação para {string}', (campo, tipo) => {
@@ -123,9 +137,12 @@ When('apaga o conteúdo do texto da portaria mantendo as variáveis selecionadas
 
 // Validações pós-submit
 
+// Campos que ficam vazios no formulário em branco: Tipo de portaria, Status,
+// Nome do Modelo, Variável e Texto da portaria. "Tipo de cargo" já abre
+// preenchido com "Cargo vago" (defaultValues do front), então não acusa erro.
 Then('cada campo obrigatorio do cadastro de texto de portaria exibe a mensagem de campo obrigatorio', () => {
   textoPortariaPack.cadastro.mensagensDeErro()
-    .should('have.length.at.least', 6)
+    .should('have.length.at.least', 5)
     .each(($mensagem) => {
       cy.wrap($mensagem).should('contain.text', 'Campo obrigatório.')
     })

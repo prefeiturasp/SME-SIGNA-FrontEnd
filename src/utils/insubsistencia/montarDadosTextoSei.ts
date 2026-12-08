@@ -47,6 +47,7 @@ export function montarDadosTextoSeiInsubsistencia(
         UNIDADE_PROPONENTE: nameToCamelCaseUe(
             designacao?.unidade_proponente ?? ""
         ),
+        DRE: designacao?.dre_nome ?? "",
         TIPO_DE_CARGO: "",
         DATA_INICIAL: formatarDataPtBr(designacao?.data_inicio),
         PERIODO: designacao?.data_fim

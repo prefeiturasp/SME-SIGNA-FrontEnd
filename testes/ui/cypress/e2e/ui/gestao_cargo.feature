@@ -12,9 +12,9 @@ Funcionalidade: Cadastro de cargo base
     E está na tela "Gestão de cargos base"
 
   # CENÁRIO 1 — Cadastrar novo cargo base (fluxo completo) [BLOQUEADO]
-  # @skip: os 5 códigos do combobox "Código do cargo no EOL" já têm cargo
-  # base cadastrado em QA (falta massa de dado, não bug — mesma causa dos
-  # Cenários 4/5/6/7). Reativar quando algum código EOL for liberado.
+  # @skip: o combobox "Código do cargo no EOL" só oferece códigos que já têm
+  # cargo base em QA (16/11/2026) — mesma causa dos Cenários 4/5/6/7.
+  # Reativar quando houver código EOL livre no combobox.
   @cadastro_fluxo_completo @critico @smoke @skip
   Cenário: Cadastrar novo cargo base selecionando múltiplas opções de utilização
     Quando clica no botão "Cadastrar novo cargo"

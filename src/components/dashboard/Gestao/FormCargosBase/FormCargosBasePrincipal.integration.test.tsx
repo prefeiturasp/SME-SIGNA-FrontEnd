@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FormProvider, useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 import FormCargosBasePrincipal from "./FormCargosBasePrincipal";
+import { moduloFormVazio } from "@/utils/gestao/moduloCargo";
 import createFormSchemaCargosBase, {
   createFormSchemaCargosBaseData,
   editFormSchemaCargosBase,
@@ -36,6 +37,10 @@ const valoresBase: createFormSchemaCargosBaseData = {
   permite_substituicao: false,
   possui_periodo_fechado: false,
   data_fim_periodo: null,
+  modulo: {
+    ...moduloFormVazio(),
+    turmas: [{ valor_inicial: "1", valor_final: "10", valor_modulo: "2" }],
+  },
 };
 
 function Formulario({

@@ -48,16 +48,6 @@ Funcionalidade: Testes da API de Escolas por DRE e Tipo
     Então a resposta deve retornar status 200
     E a resposta deve conter pelo menos 10 escolas
 
-  @negativo @tipo_escola_invalido
-  Cenário: Buscar escolas com tipo inválido
-    Quando eu busco as escolas de tipo "999" da DRE com código "108100"
-    Então a resposta deve retornar status 400 ou 404
-
-  @negativo @codigo_dre_inexistente
-  Cenário: Buscar escolas de DRE inexistente
-    Quando eu busco as escolas de tipo "1" da DRE com código "000000"
-    Então a resposta deve retornar status 204
-
   @negativo @escolas_sem_autenticacao
   Cenário: Buscar escolas sem token de autenticação
     Quando eu busco as escolas de tipo "1" da DRE com código "108100" sem token

@@ -157,6 +157,11 @@ const atoDesignacao: AtoAnulavel = {
     indicado_rf: "1234567",
     indicado_vinculo: "Efetivo",
     tipo_vaga: "VAGO",
+    codigo_hierarquico: "093100",
+    ue: "019261",
+    indicado_codigo_ue_cargo_base: "094765",
+    indicado_codigo_ue_lotacao: "019261",
+    indicado_possui_cargo_sobreposto: true,
   },
   cessacao: null,
 } as unknown as AtoAnulavel;
@@ -227,6 +232,11 @@ describe("AnularApostilaForm", () => {
         tipo_portaria: "INSUBSISTENCIA",
         tipo_ato_pai: "APOSTILA",
         tipo_cargo: "CARGO_VAGO",
+        codigo_hierarquico: "093100",
+        ue: "019261",
+        indicado_codigo_ue_cargo_base: "094765",
+        indicado_codigo_ue_lotacao: "019261",
+        indicado_possui_cargo_sobreposto: true,
         dados: expect.objectContaining({
           PORTARIA: "999/2026",
           NUMERO_SEI: "SEI-NOVO",

@@ -134,8 +134,13 @@ Then('clica e seleciona a opção {string}', (opcao) => {
 
   // Tenta clicar a opção no dropdown atual e valida navegação
   // Se falhar, registra o índice e delega a irParaProxima (recursão efetiva)
+  // Escopado ao dropdown aberto: "ul li span" solto também casa com o menu
+  // lateral novo (Sider antd, nov/2026). Com o dropdown ainda abrindo, a
+  // busca lia só os itens do menu lateral, concluía "opção ausente" e o retry
+  // recarregava a listagem SEM o filtro de tipo, clicando na linha errada.
+  const DROPDOWN_ABERTO = '.ant-dropdown:not(.ant-dropdown-hidden)'
   const tentarOpcao = () => {
-    cy.get('ul li span', { timeout: 10000 })
+    cy.get(`${DROPDOWN_ABERTO} li span`, { timeout: 10000 })
       .should('have.length.greaterThan', 0)
       .then($spans => {
         const textos = $spans.map((i, el) => Cypress.$(el).text().trim()).get()
@@ -143,7 +148,7 @@ Then('clica e seleciona a opção {string}', (opcao) => {
       })
 
     cy.get('body').then($body => {
-      const encontrada = $body.find('ul li span').toArray()
+      const encontrada = $body.find(`${DROPDOWN_ABERTO} li span`).toArray()
         .some(el => Cypress.$(el).text().trim().toLowerCase()
           .includes(opcao.trim().toLowerCase()))
 
@@ -166,7 +171,7 @@ Then('clica e seleciona a opção {string}', (opcao) => {
 
       cy.log(`✓ Opção "${opcao}" encontrada`)
       // force: true ignora opacity:0 da animação ant-slide-up-appear do dropdown
-      cy.get('ul li span')
+      cy.get(`${DROPDOWN_ABERTO} li span`)
         .contains(new RegExp(`^${opcao.trim()}$`, 'i'))
         .click({ force: true })
 

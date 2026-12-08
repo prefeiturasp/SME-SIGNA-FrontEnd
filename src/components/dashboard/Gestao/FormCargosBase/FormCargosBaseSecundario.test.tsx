@@ -5,14 +5,14 @@ import FormCargosBaseSecundario from "./FormCargosBaseSecundario";
 const {
   useWatchMock,
   setValueMock,
-  simpleTableHeaderSpy,
+  cabecalhoSpy,
   switchFieldSpy,
   inputFieldSpy,
   dateFieldSpy,
 } = vi.hoisted(() => ({
   useWatchMock: vi.fn(),
   setValueMock: vi.fn(),
-  simpleTableHeaderSpy: vi.fn(),
+  cabecalhoSpy: vi.fn(),
   switchFieldSpy: vi.fn(),
   inputFieldSpy: vi.fn(),
   dateFieldSpy: vi.fn(),
@@ -46,9 +46,9 @@ vi.mock("react-hook-form", () => ({
   useWatch: useWatchMock,
 }));
 
-vi.mock("../../SimpleTableHeader/SimpleTableHeader", () => ({
+vi.mock("./CabecalhoPassoCargoBase", () => ({
   default: (props: { title: string; subtitle: string }) => {
-    simpleTableHeaderSpy(props);
+    cabecalhoSpy(props);
     return (
       <div>
         <span>{props.title}</span>
@@ -98,7 +98,7 @@ describe("FormCargosBaseSecundario", () => {
   it("renderiza cabeçalho e todos os toggles com as configurações esperadas", () => {
     render(<FormCargosBaseSecundario />);
 
-    expect(simpleTableHeaderSpy).toHaveBeenCalledWith({
+    expect(cabecalhoSpy).toHaveBeenCalledWith({
       title: "Utilização do cargo",
       subtitle: "Selecione os processos em que este cargo poderá ser utilizado.",
     });
