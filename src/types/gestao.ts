@@ -136,3 +136,20 @@ export interface OpcoesFiltroUnidades {
   dres: string[];
   tipos_ue: string[];
 }
+
+export type TipoRemetente =
+  | "CHEFE_GABINETE"
+  | "COORDENADOR_COGEP"
+  | "SECRETARIO_MUNICIPAL";
+
+/** Quem assina as portarias; `orgao` vem vazio quando não há órgão/unidade. */
+export interface Remetente {
+  id: number;
+  tipo: TipoRemetente;
+  tipo_display: string;
+  cargo: string;
+  orgao: string;
+  nome_assinante: string;
+  criado_em: string;
+  atualizado_em: string;
+}
