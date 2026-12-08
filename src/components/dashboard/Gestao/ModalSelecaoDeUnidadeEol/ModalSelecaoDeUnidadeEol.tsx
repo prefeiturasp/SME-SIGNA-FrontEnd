@@ -95,14 +95,14 @@ export default function ModalSelecaoDeUnidadeEol({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-[#313131] font-bold pb-2">
-                    <span className="required">Unidade no EOL</span>
+                    <span className="required">Unidade educacional</span>
                   </FormLabel>
                   <FormControl>
                     {isLoadingUes ? (
                       <Carregando />
                     ) : (
                       <Combobox
-                        placeholder={codigoDre ? "Digite o nome da unidade" : "Selecione a DRE primeiro"}
+                        placeholder={codigoDre ? "Digite o nome da unidade educacional" : "Selecione"}
                         data-testid="select-ue-eol"
                         disabled={!codigoDre}
                         value={field.value}
@@ -117,17 +117,20 @@ export default function ModalSelecaoDeUnidadeEol({
             />
 
             {onCadastrarSemEol ? (
-              <button
-                type="button"
-                className="self-start text-sm font-bold text-[#B22B2A] underline"
-                data-testid="botao-cadastrar-sem-eol"
-                onClick={() => {
-                  handleClose();
-                  onCadastrarSemEol();
-                }}
-              >
-                A unidade não está no EOL? Cadastrar manualmente
-              </button>
+              <p className="text-sm text-black">
+                A unidade não está no EOL?{" "}
+                <button
+                  type="button"
+                  className="font-bold text-[#B22B2A] underline"
+                  data-testid="botao-cadastrar-sem-eol"
+                  onClick={() => {
+                    handleClose();
+                    onCadastrarSemEol();
+                  }}
+                >
+                  Cadastre manualmente
+                </button>
+              </p>
             ) : null}
 
             <div className="flex justify-end gap-2 mt-4">

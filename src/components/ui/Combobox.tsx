@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ChevronDown } from "lucide-react";
 import {
     Popover,
     PopoverContent,
@@ -50,19 +51,20 @@ export function Combobox({
                     role="combobox"
                     aria-expanded={open}
                     className={cn(
-                        "w-full justify-between text-[14px] text-[#313131] font-normal",
+                        "w-full justify-between text-[14px] text-[#313131] font-normal disabled:opacity-100 disabled:bg-[#F5F5F5]",
                         className
                     )}
                     disabled={disabled}
                     data-testid={dataTestId}
                 >
                     {selected ? (
-                        selected.label
+                        <span className="truncate">{selected.label}</span>
                     ) : (
-                        <span className="text-muted-foreground">
+                        <span className="truncate text-muted-foreground">
                             {placeholder}
                         </span>
                     )}
+                    <ChevronDown aria-hidden="true" className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent
