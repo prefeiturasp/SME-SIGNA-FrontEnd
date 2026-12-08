@@ -44,7 +44,7 @@ describe("FiltroDeUnidades", () => {
 
     expect(screen.getByText("Nome da unidade")).toBeInTheDocument();
     expect(screen.getByText("Código hierárquico (EH)")).toBeInTheDocument();
-    expect(screen.getByText("Código da UE (EOL)")).toBeInTheDocument();
+    expect(screen.getByText("Código EOL")).toBeInTheDocument();
     expect(screen.getByText("DRE")).toBeInTheDocument();
     expect(screen.getByText("Tipo de UE")).toBeInTheDocument();
   });

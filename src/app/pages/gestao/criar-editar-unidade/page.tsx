@@ -82,7 +82,7 @@ export default function CriarEditarUnidade() {
         <FundoBranco className="mb-4 mt-8">
           <SimpleTableHeader
             title="Informações gerais"
-            subtitle="Preencha os dados da unidade. O nome oficial e o artigo são usados nos textos publicados (lauda e texto SEI)."
+            subtitle="Preencha os campos com os dados da unidade educacional."
           />
 
           {vindoDoEol ? (

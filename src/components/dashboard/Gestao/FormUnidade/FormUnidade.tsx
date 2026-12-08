@@ -1,7 +1,8 @@
 import { InputField, SelectField } from '@/components/ui/FieldsForm';
 import { InfoCircleOutlined } from "@ant-design/icons";
-import React from 'react';
-import { useFormContext } from 'react-hook-form';
+import React, { useMemo } from 'react';
+import { useFormContext, useWatch } from 'react-hook-form';
+import { useBuscarOpcoesFiltroUnidades } from '@/hooks/useBuscarOpcoesFiltroUnidades';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip } from 'antd';
@@ -10,6 +11,10 @@ export const ArtigoOpcoes = [
   { value: 'a', label: 'a — “na EMEF …”' },
   { value: 'o', label: 'o — “no CEI …”' },
 ];
+
+// O fundo padrão da tooltip do antd é semitransparente e deixa o campo em
+// foco aparecer por baixo do texto.
+const COR_TOOLTIP = "#333638";
 
 interface FormUnidadeProps {
   /** Código da UE vindo do EOL: não pode ser trocado no cadastro. */
@@ -25,6 +30,15 @@ const FormUnidade: React.FC<FormUnidadeProps> = ({
   isLoadingCodigoHierarquico = false,
 }) => {
   const { register, control } = useFormContext();
+  const { data: opcoes, isLoading: isLoadingDres } = useBuscarOpcoesFiltroUnidades();
+  const dreAtual = useWatch({ control, name: "dre" }) as string | undefined;
+
+  // DREs já cadastradas. A DRE da unidade entra na lista mesmo que não esteja.
+  const dresOpcoes = useMemo(() => {
+    const dres = opcoes?.dres ?? [];
+    const lista = dreAtual && !dres.includes(dreAtual) ? [...dres, dreAtual] : dres;
+    return lista.map((dre) => ({ value: dre, label: dre }));
+  }, [opcoes, dreAtual]);
 
   return (
     <>
@@ -36,11 +50,11 @@ const FormUnidade: React.FC<FormUnidadeProps> = ({
             name="nome"
             label={<>
               <span className='required'>Nome oficial da unidade*</span>
-              <Tooltip title="Nome utilizado nos textos publicados (lauda e texto SEI)." placement="right">
+              <Tooltip title="Nome utilizado na composição dos textos de lauda e SEI." placement="right" color={COR_TOOLTIP}>
                 <InfoCircleOutlined className='ml-2' style={{ color: "#B22B2A" }} />
               </Tooltip>
             </>}
-            placeholder="Digite o nome oficial da unidade..."
+            placeholder="Exemplo: João da Silva, Prof."
             dataTestId="input-nome"
             maxLength={255}
           />
@@ -51,7 +65,7 @@ const FormUnidade: React.FC<FormUnidadeProps> = ({
           control={control}
           name="codigo_hierarquico"
           label="Código hierárquico (EH)*"
-          placeholder={isLoadingCodigoHierarquico ? "Buscando no EOL..." : "Digite os 15 dígitos do EH..."}
+          placeholder={isLoadingCodigoHierarquico ? "Buscando no EOL..." : "Exemplo: 000000000000000"}
           disabled={isLoadingCodigoHierarquico || codigoHierarquicoBloqueado}
           dataTestId="input-codigo_hierarquico"
           maxLength={15}
@@ -62,25 +76,26 @@ const FormUnidade: React.FC<FormUnidadeProps> = ({
           control={control}
           name="codigo_ue"
           label={<>
-            <span>Código da UE (EOL)</span>
-            <Tooltip title="Apenas dígitos. O X no fim indica unidade antiga cujo código foi reaproveitado." placement="right">
+            <span>Código EOL</span>
+            <Tooltip title="Apenas dígitos. O X no fim indica unidade antiga cujo código foi reaproveitado." placement="right" color={COR_TOOLTIP}>
               <InfoCircleOutlined className='ml-2' style={{ color: "#B22B2A" }} />
             </Tooltip>
           </>}
-          placeholder="Digite o código da UE..."
+          placeholder="Exemplo: 000000"
           disabled={codigoUeBloqueado}
           dataTestId="input-codigo_ue"
           maxLength={20}
         />
 
-        <InputField
+        <SelectField
           register={register}
           control={control}
           name="dre"
           label="DRE*"
-          placeholder="Digite a DRE..."
+          placeholder="Selecione"
           dataTestId="input-dre"
-          maxLength={255}
+          options={dresOpcoes}
+          isLoading={isLoadingDres}
         />
 
         <InputField
@@ -88,7 +103,7 @@ const FormUnidade: React.FC<FormUnidadeProps> = ({
           control={control}
           name="tipo_ue"
           label="Tipo de UE*"
-          placeholder="Ex.: EMEF, CEI..."
+          placeholder="Exemplo: EMEF, CEI..."
           dataTestId="input-tipo_ue"
           maxLength={20}
         />
@@ -98,7 +113,7 @@ const FormUnidade: React.FC<FormUnidadeProps> = ({
           control={control}
           name="distrito"
           label="Distrito"
-          placeholder="Digite o distrito..."
+          placeholder="Exemplo: Cidade Jardim"
           dataTestId="input-distrito"
           maxLength={100}
         />
@@ -109,7 +124,7 @@ const FormUnidade: React.FC<FormUnidadeProps> = ({
           name="artigo"
           label={<>
             <span className='required'>Artigo*</span>
-            <Tooltip title="Define a preposição usada antes do nome nos textos: “na EMEF …” ou “no CEI …”." placement="right">
+            <Tooltip title="Define como o nome da unidade educacional será apresentado nos textos, por exemplo: “na EMEF” ou “no CEI”." placement="right" color={COR_TOOLTIP}>
               <InfoCircleOutlined className='ml-2' style={{ color: "#B22B2A" }} />
             </Tooltip>
           </>}
@@ -122,8 +137,9 @@ const FormUnidade: React.FC<FormUnidadeProps> = ({
           register={register}
           control={control}
           name="codigo_hierarquico_ate_2018"
-          label="EH até maio de 2018"
-          placeholder="Digite o EH anterior..."
+          label="Estrutura hierárquica"
+          placeholder="Exemplo: 000000000000000"
+          description="Insira o EH válido até o ano de 2018."
           dataTestId="input-codigo_hierarquico_ate_2018"
           maxLength={50}
         />
