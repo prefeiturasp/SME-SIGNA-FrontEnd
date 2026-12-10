@@ -147,6 +147,9 @@ vi.mock("@/components/ui/Combobox", () => ({
         <button type="button" data-testid={dataTestId} disabled={disabled}>
           {selected?.label ?? placeholder}
         </button>
+        <button type="button" data-testid="combobox-limpar" onClick={() => onChange("")}>
+          limpar
+        </button>
         {options.map((option) => (
           <button
             key={option.value}
@@ -332,6 +335,40 @@ describe("CamposPesquisaUnidade", () => {
         ue_nome: "EMEF - Escola Dois",
         codigo_hierarquico: "",
       }),
+    );
+  });
+
+  it("busca UEs com DRE vazia quando o formulário não tem DRE definida", () => {
+    renderComponent({ dre: undefined as unknown as string });
+
+    expect(useFetchUEsMock).toHaveBeenCalledWith("");
+  });
+
+  it("preenche codigo_hierarquico vazio quando a unidade não tem código", async () => {
+    mutateAsyncMock.mockResolvedValue({
+      success: true,
+      data: { codigo_hierarquico: null },
+    });
+    const user = userEvent.setup();
+    renderComponent({ codigo_hierarquico: "antigo" });
+
+    await user.click(screen.getByTestId("combobox-item-ue-1"));
+
+    expect(mutateAsyncMock).toHaveBeenCalledWith("ue-1");
+    expect(getFormValues()).toEqual(
+      expect.objectContaining({ ue: "ue-1", codigo_hierarquico: "" }),
+    );
+  });
+
+  it("limpa o nome da UE e não busca o código ao desmarcar a unidade", async () => {
+    const user = userEvent.setup();
+    renderComponent({ ue: "ue-1", ue_nome: "EMEI - Escola Um" });
+
+    await user.click(screen.getByTestId("combobox-limpar"));
+
+    expect(mutateAsyncMock).not.toHaveBeenCalled();
+    expect(getFormValues()).toEqual(
+      expect.objectContaining({ ue: "", ue_nome: "" }),
     );
   });
 });
