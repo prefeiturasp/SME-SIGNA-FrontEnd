@@ -9,6 +9,11 @@ const quadroBrancoSpy = vi.fn();
 const listagemSpy = vi.fn();
 const notifyErrorMock = vi.fn();
 const useRemetentesMock = vi.fn();
+const pushMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock }),
+}));
 
 vi.mock("@/components/dashboard/PageHeader/PageHeader", () => ({
   default: (props: {
@@ -37,7 +42,7 @@ vi.mock("@/components/dashboard/FundoBranco/QuadroBranco", () => ({
 }));
 
 vi.mock("@/components/dashboard/Gestao/ListagemDeRemetentes/ListagemDeRemetentes", () => ({
-  default: (props: { data: Remetente[]; isLoading?: boolean; onEditar?: unknown }) => {
+  default: (props: { data: Remetente[]; isLoading?: boolean; onEditar?: (r: Remetente) => void }) => {
     listagemSpy(props);
     return <div data-testid="listagem-remetentes" />;
   },
@@ -59,6 +64,13 @@ const remetentes: Remetente[] = [
     cargo: "Chefe de Gabinete",
     orgao: "Secretaria Municipal de Educação",
     nome_assinante: "Ana Paula de Oliveira",
+    descricao_introducao: "",
+    setor_responsavel: "",
+    cabecalho_laudas: "",
+    cabecalho_laudas_2: "",
+    cabecalho_folhas_info: "",
+    cabecalho_oficios: "",
+    rodape_oficios: "",
     criado_em: "2026-12-07T10:00:00Z",
     atualizado_em: "2026-12-07T10:00:00Z",
   },
@@ -113,11 +125,23 @@ describe("GestaoDeRemetentes", () => {
     expect(within(quadro).getByTestId("listagem-remetentes")).toBeInTheDocument();
   });
 
-  it("passa os remetentes para a listagem, sem ação de edição", () => {
+  it("passa os remetentes para a listagem", () => {
     render(<GestaoDeRemetentes />);
 
-    expect(listagemSpy).toHaveBeenCalledWith({ data: remetentes, isLoading: false });
+    expect(listagemSpy).toHaveBeenCalledWith({
+      data: remetentes,
+      isLoading: false,
+      onEditar: expect.any(Function),
+    });
     expect(notifyErrorMock).not.toHaveBeenCalled();
+  });
+
+  it("o lápis leva à edição do remetente", () => {
+    render(<GestaoDeRemetentes />);
+
+    listagemSpy.mock.calls[0][0].onEditar(remetentes[0]);
+
+    expect(pushMock).toHaveBeenCalledWith("/pages/gestao/editar-remetente?id=1");
   });
 
   it("passa lista vazia e loading enquanto carrega", () => {
@@ -125,7 +149,9 @@ describe("GestaoDeRemetentes", () => {
 
     render(<GestaoDeRemetentes />);
 
-    expect(listagemSpy).toHaveBeenCalledWith({ data: [], isLoading: true });
+    expect(listagemSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ data: [], isLoading: true }),
+    );
   });
 
   it("notifica quando a busca falha", () => {
@@ -137,6 +163,8 @@ describe("GestaoDeRemetentes", () => {
       title: "Erro ao buscar os remetentes!",
       clearPrevious: true,
     });
-    expect(listagemSpy).toHaveBeenCalledWith({ data: [], isLoading: false });
+    expect(listagemSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ data: [], isLoading: false }),
+    );
   });
 });
