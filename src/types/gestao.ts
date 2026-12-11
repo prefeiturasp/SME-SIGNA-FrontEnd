@@ -142,14 +142,36 @@ export type TipoRemetente =
   | "COORDENADOR_COGEP"
   | "SECRETARIO_MUNICIPAL";
 
-/** Quem assina as portarias; `orgao` vem vazio quando não há órgão/unidade. */
-export interface Remetente {
+/** Campos editáveis do remetente (dados vigentes hoje). */
+export interface RemetenteCampos {
+  nome_assinante: string;
+  cargo: string;
+  /** Vazio quando não há órgão/unidade. */
+  orgao: string;
+  descricao_introducao: string;
+  setor_responsavel: string;
+  cabecalho_laudas: string;
+  cabecalho_laudas_2: string;
+  cabecalho_folhas_info: string;
+  cabecalho_oficios: string;
+  rodape_oficios: string;
+}
+
+/** Quem assina as portarias e os textos institucionais dos documentos. */
+export interface Remetente extends RemetenteCampos {
   id: number;
   tipo: TipoRemetente;
   tipo_display: string;
-  cargo: string;
-  orgao: string;
-  nome_assinante: string;
   criado_em: string;
   atualizado_em: string;
+}
+
+/**
+ * Edição do remetente. Sem período (datas nulas), a alteração vale por
+ * tempo indeterminado; com ele, os dados voltam aos anteriores após a data
+ * final. Datas no formato `YYYY-MM-DD`.
+ */
+export interface EditarRemetentePayload extends RemetenteCampos {
+  data_inicio: string | null;
+  data_fim: string | null;
 }
