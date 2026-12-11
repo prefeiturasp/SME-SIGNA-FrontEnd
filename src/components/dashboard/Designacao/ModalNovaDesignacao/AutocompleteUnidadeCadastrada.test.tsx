@@ -133,4 +133,21 @@ describe("AutocompleteUnidadeCadastrada", () => {
 
     expect(screen.queryByTestId("opcao-unidade-019453")).not.toBeInTheDocument();
   });
+
+  it("mantém marcas de acento soltas no nome sem quebrar o destaque", async () => {
+    const unidadeComMarcaSolta: UnidadeCadastrada = {
+      dre: "108200",
+      dre_nome: "DRE IPIRANGA",
+      ue: "777777",
+      ue_nome: "EMEF ́Teste",
+    };
+    hookMock.result = { data: [unidadeComMarcaSolta], isLoading: false, isError: false };
+    renderAutocomplete();
+
+    await userEvent.type(screen.getByTestId("input-busca-unidade-cadastrada"), "teste");
+
+    const opcao = screen.getByTestId("opcao-unidade-777777");
+    expect(opcao).toHaveTextContent("EMEF ́Teste");
+    expect(opcao.querySelector("strong")).toHaveTextContent("Teste");
+  });
 });

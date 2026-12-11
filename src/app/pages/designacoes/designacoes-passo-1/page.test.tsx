@@ -530,6 +530,43 @@ describe("DesignacoesPasso1", () => {
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
+  it("exibe o resumo após busca bem-sucedida partindo de contexto nulo", async () => {
+    initialContextData = null;
+    renderWithProvider();
+
+    await userEvent.type(screen.getByTestId("input-rf"), "123");
+    await clicarPesquisarServidor();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("resumo-designacao")).toBeInTheDocument();
+    });
+  });
+
+  it("não altera o contexto ao fechar o acordeon quando o formulário de unidade não tem valores", async () => {
+    mockGetValuesVazio = true;
+    renderWithProvider();
+
+    await userEvent.click(screen.getByTestId("accordion-toggle-unidade"));
+
+    expect(mockAccordionValueChange).toHaveBeenCalledTimes(1);
+    expect(mockFormularioUnidadeProps.mock.calls.at(-1)?.[0].defaultValues).toEqual({});
+  });
+
+  it("salva os valores da unidade ao fechar o acordeon partindo de contexto nulo", async () => {
+    initialContextData = null;
+    renderWithProvider();
+
+    await userEvent.selectOptions(screen.getByTestId("select-dre"), "dre-1");
+    await userEvent.click(screen.getByTestId("accordion-toggle-unidade"));
+
+    await waitFor(() => {
+      expect(mockFormularioUnidadeProps.mock.calls.at(-1)?.[0].defaultValues).toMatchObject({
+        dre: "dre-1",
+        codigo_hierarquico: "123456",
+      });
+    });
+  });
+
   it("exibe alerta quando o servidor indicado possui designação ativa", async () => {
     mockPossuiDesignacaoAtiva = true;
     mockMutateAsync.mockResolvedValueOnce({
@@ -623,6 +660,19 @@ describe("DesignacoesPasso1", () => {
       renderWithProvider();
 
       expect(ultimasProps().defaultValues).toMatchObject(unidadeUrl);
+      expect(ultimasProps().unidadeBloqueada).toBe(true);
+    });
+
+    it("usa nomes vazios quando a URL traz só os códigos da DRE e da UE", () => {
+      mockUnidadeParams = { dre: "108800", ue: "019453" };
+      renderWithProvider();
+
+      expect(ultimasProps().defaultValues).toMatchObject({
+        dre: "108800",
+        dre_nome: "",
+        ue: "019453",
+        ue_nome: "",
+      });
       expect(ultimasProps().unidadeBloqueada).toBe(true);
     });
 

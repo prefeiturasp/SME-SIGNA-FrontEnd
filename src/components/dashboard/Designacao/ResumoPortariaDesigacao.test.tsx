@@ -73,4 +73,19 @@ describe("ResumoPortariaDesigacao", () => {
     expect(screen.queryByText("Motivo do afastamento:")).not.toBeInTheDocument();
     expect(screen.queryByText("Pendência:")).not.toBeInTheDocument();
   });
+
+  it("usa o campo portaria quando numero_portaria não é informado", () => {
+    render(
+      <ResumoPortariaDesigacao
+        isLoading={false}
+        defaultValues={{
+          ...baseDefaultValues,
+          numero_portaria: undefined,
+          portaria: "88",
+        } as unknown as typeof baseDefaultValues}
+      />
+    );
+
+    expect(screen.getByText("88")).toBeInTheDocument();
+  });
 });

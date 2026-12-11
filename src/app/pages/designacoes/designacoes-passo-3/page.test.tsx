@@ -821,4 +821,20 @@ describe("DesignacoesPasso3 - Testes", () => {
     fireEvent.click(screen.getByText("Salvar"));
     expect(designacaoAction).not.toHaveBeenCalled();
   });
+
+  it("exibe a mensagem padrão quando o salvamento falha com algo que não é Error", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(designacaoAction).mockRejectedValueOnce("falha desconhecida");
+
+    render(<DesignacoesPasso3 />);
+    await screen.findByTestId("editor-sei");
+    fireEvent.click(screen.getByText("Salvar"));
+
+    await waitFor(() => {
+      expect(notificationErrorMock).toHaveBeenCalledWith({
+        title: "Erro ao salvar portaria: Erro ao salvar a portaria!",
+      });
+    });
+    consoleErrorSpy.mockRestore();
+  });
 });

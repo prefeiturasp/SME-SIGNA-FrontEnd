@@ -214,6 +214,19 @@ describe("actions/cargos-base", () => {
       });
     });
 
+    it("ignora textos vazios e valores que não são mensagens no corpo do erro", async () => {
+      mockedAxios.post.mockRejectedValueOnce(
+        erroAxios(422, { grupamento: ["", null, 5] }, "Request failed with status code 422"),
+      );
+
+      const response = await criarCargosBaseAction(payload);
+
+      expect(response).toEqual({
+        success: false,
+        error: "Request failed with status code 422",
+      });
+    });
+
     it("retorna mensagem genérica no 500", async () => {
       mockedAxios.post.mockRejectedValueOnce(
         erroAxios(500, { detail: "Erro interno do servidor." }),

@@ -114,11 +114,21 @@ vi.mock("@/components/dashboard/Designacao/BotoesDeNavegacao", () => ({
   default: ({
     disableAnterior,
     disableProximo,
+    onAnterior,
+    onProximo,
   }: {
     disableAnterior: boolean;
     disableProximo: boolean;
+    onAnterior: () => void;
+    onProximo: () => void;
   }) => (
     <div data-testid="botoes-navegacao">
+      <button type="button" data-testid="acionar-anterior" onClick={onAnterior}>
+        acionar anterior
+      </button>
+      <button type="button" data-testid="acionar-proximo" onClick={onProximo}>
+        acionar próximo
+      </button>
       <button data-testid="btn-anterior" disabled={disableAnterior}>
         Anterior
       </button>
@@ -228,5 +238,14 @@ describe("FormularioUEDesignacao", () => {
     fireEvent.submit(screen.getByTestId("form").querySelector("form") as HTMLFormElement);
     expect(handleSubmitMock).toHaveBeenCalledWith(onSubmitDesignacaoMock);
     expect(onSubmitDesignacaoMock).toHaveBeenCalledWith({ dre: "dre-1", ue: "ue-1" });
+  });
+
+  it("não submete o formulário ao acionar os botões de navegação", () => {
+    render(<FormularioUEDesignacao onSubmitDesignacao={onSubmitDesignacaoMock} />);
+
+    fireEvent.click(screen.getByTestId("acionar-anterior"));
+    fireEvent.click(screen.getByTestId("acionar-proximo"));
+
+    expect(onSubmitDesignacaoMock).not.toHaveBeenCalled();
   });
 });
