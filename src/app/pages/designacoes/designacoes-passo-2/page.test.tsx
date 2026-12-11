@@ -987,4 +987,78 @@ describe("DesignacoesPasso2", () => {
       expect(screen.getByTestId("proximo")).toBeDisabled();
     });
   });
+
+  it("hidrata com impedimento e doc vazios quando a designação não os possui", async () => {
+    h.searchId = "55";
+    h.designacao = {
+      ...designacaoCompleta,
+      doc: null,
+      impedimento_substituicao: null,
+    } as unknown as DesignacaoResponse;
+
+    render(<DesignacoesPasso2 />);
+
+    await waitFor(() => {
+      expect(h.setFormDesignacaoData).toHaveBeenCalledWith(
+        expect.objectContaining({
+          impedimento_substituicao: null,
+          impedimento_label: "",
+        })
+      );
+    });
+  });
+
+  it("não sobrescreve o contexto com a API ao voltar do passo 3 com dados já editados", () => {
+    h.searchId = "55";
+    h.searchRf = "1111111";
+    h.designacao = designacaoCompleta as unknown as DesignacaoResponse;
+    h.formDesignacaoData = {
+      portaria_designacao: "999",
+      numero_sei: "6016.2026/999999",
+    };
+
+    render(<DesignacoesPasso2 />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(h.setFormDesignacaoData).not.toHaveBeenCalledWith(
+      expect.objectContaining({ portaria_designacao: "100" })
+    );
+  });
+
+  it("atualiza nome e categoria do servidor indicado só quando ele existe no contexto", () => {
+    h.formDesignacaoData = {
+      servidorIndicado: {
+        nome_servidor: "Servidor Inicial",
+        nome_civil: "Civil Inicial",
+        rf: "1111111",
+        vinculo: 1,
+        cargo_base: "Cargo",
+        lotacao: "Lotacao",
+        cargo_sobreposto_funcao_atividade: "Sobreposto",
+        local_de_exercicio: "LE",
+        laudo_medico: "Sem",
+        local_de_servico: "LS",
+      },
+    };
+
+    render(<DesignacoesPasso2 />);
+    fireEvent.click(screen.getByTestId("editar-indicado"));
+
+    const atualizar = h.setFormDesignacaoData.mock.calls
+      .map(([argumento]) => argumento)
+      .find((argumento) => typeof argumento === "function") as (
+      anterior: DesignacaoContextData | null
+    ) => DesignacaoContextData | null;
+
+    expect(atualizar(null)).toBeNull();
+    expect(atualizar({ ue: "ue-1" })).toEqual({ ue: "ue-1" });
+    expect(atualizar(h.formDesignacaoData)).toEqual({
+      servidorIndicado: expect.objectContaining({
+        nome_servidor: "Nome Atualizado",
+        nome_civil: "Civil Atualizado",
+        categoria: "",
+        rf: "1111111",
+      }),
+    });
+  });
 });

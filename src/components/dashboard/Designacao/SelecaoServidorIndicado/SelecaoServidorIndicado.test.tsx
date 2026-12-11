@@ -284,4 +284,21 @@ describe("SelecaoServidorIndicado", () => {
     expect(screen.getByTestId("loading-spinner")).toBeInTheDocument();
     expect(screen.queryByLabelText("Cargo")).not.toBeInTheDocument();
   });
+
+  it("deve exibir a mensagem de erro do cargo do titular", () => {
+    render(
+      <TestWrapper tipoCargoInicial="disponivel">
+        {(form) => (
+          <SelecaoServidorIndicado
+            {...baseProps}
+            form={form}
+            tipoCargo="disponivel"
+            errorCargoTitular="Cargo do titular inválido"
+          />
+        )}
+      </TestWrapper>
+    );
+
+    expect(screen.getByText("Cargo do titular inválido")).toBeInTheDocument();
+  });
 });
