@@ -91,6 +91,16 @@ describe("PageHeader", () => {
     expect(backMock).toHaveBeenCalledTimes(1);
   });
 
+  it("mostra botão de voltar sem a seta quando showBackIcon for false", () => {
+    render(<PageHeader title="Página" showBackButton showBackIcon={false} />);
+
+    const backButton = screen.getByRole("button", { name: /voltar/i });
+    expect(screen.queryByTestId("arrow-left")).not.toBeInTheDocument();
+
+    fireEvent.click(backButton);
+    expect(backMock).toHaveBeenCalled();
+  });
+
   it("não renderiza botão de voltar quando showBackButton for false", () => {
     render(<PageHeader title="Test Title" showBackButton={false} />);
     expect(screen.queryByRole("button", { name: /voltar/i })).not.toBeInTheDocument();

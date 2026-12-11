@@ -94,3 +94,84 @@ export interface Variavel {
   display_name: string;
   value: string;
 }
+
+export type ArtigoUnidade = "a" | "o";
+
+export interface UnidadeGestaoCampos {
+  nome: string;
+  codigo_hierarquico: string;
+  dre: string;
+  tipo_ue: string;
+  codigo_ue: string;
+  distrito: string;
+  artigo: ArtigoUnidade;
+  observacoes: string;
+  codigo_hierarquico_ate_2018: string;
+}
+
+export interface UnidadeGestao extends UnidadeGestaoCampos {
+  id: number;
+  criado_em: string;
+  atualizado_em: string;
+}
+
+export interface UnidadesGestaoPaginada {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: UnidadeGestao[];
+}
+
+/** Filtros da API; `dre` e `tipo_ue` aceitam vários valores separados por vírgula. */
+export interface UnidadesGestaoFiltros {
+  nome?: string;
+  codigo_hierarquico?: string;
+  codigo_ue?: string;
+  dre?: string;
+  tipo_ue?: string;
+}
+
+/** Valores distintos cadastrados, usados nas opções dos filtros. */
+export interface OpcoesFiltroUnidades {
+  dres: string[];
+  tipos_ue: string[];
+}
+
+export type TipoRemetente =
+  | "CHEFE_GABINETE"
+  | "COORDENADOR_COGEP"
+  | "SECRETARIO_MUNICIPAL";
+
+/** Campos editáveis do remetente (dados vigentes hoje). */
+export interface RemetenteCampos {
+  nome_assinante: string;
+  cargo: string;
+  /** Vazio quando não há órgão/unidade. */
+  orgao: string;
+  descricao_introducao: string;
+  setor_responsavel: string;
+  cabecalho_laudas: string;
+  cabecalho_laudas_2: string;
+  cabecalho_folhas_info: string;
+  cabecalho_oficios: string;
+  rodape_oficios: string;
+}
+
+/** Quem assina as portarias e os textos institucionais dos documentos. */
+export interface Remetente extends RemetenteCampos {
+  id: number;
+  tipo: TipoRemetente;
+  tipo_display: string;
+  criado_em: string;
+  atualizado_em: string;
+}
+
+/**
+ * Edição do remetente. Sem período (datas nulas), a alteração vale por
+ * tempo indeterminado; com ele, os dados voltam aos anteriores após a data
+ * final. Datas no formato `YYYY-MM-DD`.
+ */
+export interface EditarRemetentePayload extends RemetenteCampos {
+  data_inicio: string | null;
+  data_fim: string | null;
+}

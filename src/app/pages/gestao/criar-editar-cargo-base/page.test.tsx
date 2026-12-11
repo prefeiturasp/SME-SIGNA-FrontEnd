@@ -77,10 +77,10 @@ vi.mock("@/components/dashboard/FundoBranco/QuadroBranco", () => ({
   ),
 }));
 
-vi.mock("@/components/dashboard/Gestao/FormCargosBase/StepperCargoBase", () => ({
-  default: (props: { current: number }) => {
+vi.mock("@/components/ui/CardEtapas/CardEtapas", () => ({
+  default: (props: { etapaAtual: number }) => {
     stepperSpy(props);
-    return <div data-testid="stepper" data-current={props.current} />;
+    return <div data-testid="stepper" data-current={props.etapaAtual} />;
   },
 }));
 
@@ -171,7 +171,7 @@ describe("Página de cadastro de cargo base", () => {
     expect(screen.queryByTestId("full-page-loader")).not.toBeInTheDocument();
   });
 
-  it("renderiza header, stepper no passo 1 e os três passos (só o primeiro visível)", () => {
+  it("renderiza header, card de etapas no passo 1 e os três passos (só o primeiro visível)", () => {
     render(<CadastrarCargoBase />);
 
     expect(screen.getByTestId("page-title")).toHaveTextContent("Cadastrar cargo base");
@@ -182,7 +182,7 @@ describe("Página de cadastro de cargo base", () => {
     expect(screen.queryByTestId("botao-cadastrar-cargo")).not.toBeInTheDocument();
 
     expect(passoAtual()).toBe("0");
-    expect(screen.getAllByTestId("quadro-branco")).toHaveLength(4);
+    expect(screen.getAllByTestId("quadro-branco")).toHaveLength(3);
     expect(cardDoPasso("form-principal")).not.toHaveClass("hidden");
     expect(cardDoPasso("form-secundario")).toHaveClass("hidden");
     expect(cardDoPasso("form-modulo")).toHaveClass("hidden");
@@ -376,19 +376,19 @@ describe("Página de cadastro de cargo base", () => {
     expect(passoAtual()).toBe("2");
   });
 
-  it("informa o passo atual ao stepper a cada navegação", async () => {
+  it("informa a etapa atual ao card de etapas a cada navegação", async () => {
     render(<CadastrarCargoBase />);
 
-    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ current: 0 }));
+    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ etapaAtual: 0 }));
 
     await clicarProximo();
-    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ current: 1 }));
+    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ etapaAtual: 1 }));
 
     await clicarProximo();
-    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ current: 2 }));
+    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ etapaAtual: 2 }));
 
     fireEvent.click(screen.getByTestId("btn-anterior"));
-    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ current: 1 }));
+    expect(stepperSpy).toHaveBeenLastCalledWith(expect.objectContaining({ etapaAtual: 1 }));
   });
 
   it("renderiza modo edição quando existe id na querystring", async () => {
