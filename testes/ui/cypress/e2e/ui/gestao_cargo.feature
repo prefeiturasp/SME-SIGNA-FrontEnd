@@ -43,36 +43,33 @@ Funcionalidade: Cadastro de cargo base
     E clica no botão "Pesquisar"
     Então a tabela exibe apenas cargos base com "Cargo criado por automação de testes"
 
-  # CENÁRIO 3 — Título, campos, textos e botões do formulário [ATIVO]
+  # CENÁRIO 3 — Modal de seleção, título, campos, textos e botões do passo 1 [ATIVO]
   @validacao_estrutura @smoke
   Cenário: Validar título, campos, textos e botões do cadastro de cargo base
     Quando clica no botão "Cadastrar novo cargo"
+    Então o sistema exibe o modal de seleção de cargo
+    Quando seleciona um cargo aleatório no modal de seleção de cargo
+    E confirma a seleção do cargo clicando em "Continuar"
     Então o sistema direciona para a tela de cadastro de cargo base
+    E o cadastro de cargo base está na etapa "Informações do cargo"
 
-    E valida a existencia do Texto "Informações do cargo"
+    E valida a existencia do Texto "Configuração do cargo base"
+    E valida a existencia do Texto "Utilização do cargo"
+    E valida a existencia do Texto "Módulo do cargo"
+
     E valida a existencia do Texto "Dados de identificação e classificação funcional."
     E valida a existencia do Texto "Código do cargo no EOL"
+    E valida a existencia do Texto "Descrição Completa"
+    E valida a existencia do Texto "Descrição EOL"
     E valida a existencia do Texto "Grupamento"
-    E valida a existencia do Texto "Descrição Resumida"
-    E valida a existencia do Texto "Situação Funcional"
+    E valida a existencia do Texto "Descrição resumida"
+    E valida a existencia do Texto "Situação funcional"
     E valida a existencia do Texto "Status"
-
-    E valida a existencia do Texto "Utilização do cargo"
-    E valida a existencia do Texto "Selecione os processos em que este cargo poderá ser utilizado."
-    E valida a existencia do Texto "Utilizado para funções?"
-    E valida a existencia do Texto "Permite utilizar este cargo em processos de atribuição de funções."
-    E valida a existencia do Texto "Utilizado para designações?"
-    E valida a existencia do Texto "Permite utilizar este cargo em processos de designação."
-    E valida a existencia do Texto "Utilizado para STE?"
-    E valida a existencia do Texto "Permite utilizar este cargo em processos de STE."
-    E valida a existencia do Texto "Utilizado para permutas?"
-    E valida a existencia do Texto "Permite utilizar este cargo em processos de permuta."
-    E valida a existencia do Texto "Cargo Base fictício?"
-    E valida a existencia do Texto "Testar laudo?"
-    E valida a existencia do Texto "Pesquisar Licenças no SIGPEC"
+    E valida a existencia do Texto "Provimento"
 
     E valida a existencia do botão de navegação "Cancelar"
-    E valida a existencia do botão de navegação "Cadastrar cargo"
+    E valida a existencia do botão de navegação "Anterior"
+    E valida a existencia do botão de navegação "Próximo"
 
     Quando clica no botão "Cancelar" do cadastro de cargo base
     Então o sistema retorna para a listagem de cargos base
@@ -181,26 +178,33 @@ Funcionalidade: Cadastro de cargo base
     E clica no botão "Pesquisar"
     Então a tabela exibe apenas cargos base com "QA auto licenca sigpec"
 
-  # CENÁRIO 8 — Cadastrar sem preencher nenhum campo obrigatório  [ATIVO]
+  # CENÁRIO 8 — Avançar o passo 1 sem preencher os obrigatórios  [ATIVO]
   @excecao @campos_obrigatorios
-  Cenário: Tentar cadastrar cargo base sem preencher nenhum campo nem selecionar utilização
+  Cenário: Tentar avançar o cadastro de cargo base sem preencher os campos obrigatórios
     Quando clica no botão "Cadastrar novo cargo"
+    E seleciona um cargo aleatório no modal de seleção de cargo
+    E confirma a seleção do cargo clicando em "Continuar"
     Então o sistema direciona para a tela de cadastro de cargo base
 
-    Quando clica no botão "Cadastrar cargo" do cadastro de cargo base
+    Quando clica no botão "Próximo" do cadastro de cargo base
     Então cada campo obrigatorio do cargo base exibe a mensagem de campo obrigatorio
-    E o sistema direciona para a tela de cadastro de cargo base
+    E o cadastro de cargo base está na etapa "Informações do cargo"
 
   # CENÁRIO 9 — Cancelar descarta os dados preenchidos [ATIVO]
   @excecao @cancelar_cadastro
   Cenário: Cancelar o cadastro sem salvar descarta os dados preenchidos
     Quando clica no botão "Cadastrar novo cargo"
+    E seleciona um cargo aleatório no modal de seleção de cargo
+    E confirma a seleção do cargo clicando em "Continuar"
     Então o sistema direciona para a tela de cadastro de cargo base
 
-    Quando seleciona um código de cargo aleatório no EOL
-    E seleciona a opção "Docentes" no campo "Grupamento"
-    E preenche o campo "Descrição Resumida" do cargo base com "Cargo que nao deve ser salvo"
-    E ativa a opção "Utilizado para funções?" de utilização do cargo
+    Quando seleciona a opção "Docentes" no campo "Grupamento"
+    E preenche o campo "Descrição resumida" do cargo base com "Cargo que nao deve ser salvo"
+    E seleciona a opção "Efetivo" no campo "Situação funcional"
+    E seleciona a opção "Ativo" no campo "Status"
+    E clica no botão "Próximo" do cadastro de cargo base
+    Então o cadastro de cargo base está na etapa "Utilização do cargo"
+    Quando ativa a opção "Utilizado para funções?" de utilização do cargo
 
     Quando clica no botão "Cancelar" do cadastro de cargo base
     Então o sistema retorna para a listagem de cargos base

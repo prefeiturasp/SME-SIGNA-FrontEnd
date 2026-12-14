@@ -178,6 +178,27 @@ When('seleciona um ato com insubsistência vinculada de forma aleatoria na lista
   selecionarLinhaSemOpcaoNoMenu('ato com insubsistência vinculada', 'Tornar insubsistente')
 })
 
+// Designação com apostila válida (não insubsistente) perde "Apostilar" do menu
+// (possuiApostilaValida no front, dez/2026) — sorteio puro caía nelas e o
+// cenário falhava por massa de dado, não por regressão.
+When('seleciona uma designação publicada sem apostila vinculada de forma aleatoria na listagem', () => {
+  selecionarLinhaPorMenu(
+    'designação publicada sem apostila vinculada',
+    { tipo: 'Designação', status: 'Publicado' },
+    (textos) => menuContem(textos, 'Apostilar'),
+    'com "Apostilar" no menu'
+  )
+})
+
+When('seleciona uma designação não publicada sem apostila vinculada de forma aleatoria na listagem', () => {
+  selecionarLinhaPorMenu(
+    'designação não publicada sem apostila vinculada',
+    { tipo: 'Designação', status: 'Aguardando publicação' },
+    (textos) => menuContem(textos, 'Apostilar'),
+    'com "Apostilar" no menu'
+  )
+})
+
 // Apostila já anulada perde "Anular Apostila" do menu (sobra só "Editar
 // Apostila") — sorteio puro caía nelas e o retry de "clica e seleciona a
 // opção" (cessacao_steps.js) recarrega a página SEM o filtro de tipo.
