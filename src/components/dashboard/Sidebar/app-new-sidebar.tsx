@@ -32,6 +32,7 @@ export enum MenuEnum {
   CargosBase,
   TextosDePortaria,
   Unidades,
+  Relatorios,
 }
 
 export const MENU_MEUS_DADOS: MenuItemConectaProps = {
@@ -75,6 +76,11 @@ export const MENU_DESIGNACAO: MenuItemConectaProps = {
       key: MenuEnum.Unidades,
       title: 'Unidades',
       url: "/pages/gestao/unidades",
+    },
+    {
+      key: MenuEnum.Relatorios,
+      title: 'Relatórios',
+      url: "/pages/relatorios",
     },
   ],
 };
