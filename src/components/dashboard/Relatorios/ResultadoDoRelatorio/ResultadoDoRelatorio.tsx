@@ -17,7 +17,7 @@ const ROTULO_STATUS: Record<StatusAtosAdministrativos, string> = {
   [StatusAtosAdministrativos.NAO_PUBLICADO]: "Aguardando publicação",
 };
 
-const COLUNAS_DATA: ColunaRelatorio[] = ["doc", "data_inicio", "data_fim", "data_cessacao"];
+const COLUNAS_DATA = new Set<ColunaRelatorio>(["doc", "data_inicio", "data_fim", "data_cessacao"]);
 
 const formatarCelula = (coluna: ColunaRelatorio, registro: RelatorioRegistro) => {
   const valor = registro[coluna];
@@ -26,7 +26,7 @@ const formatarCelula = (coluna: ColunaRelatorio, registro: RelatorioRegistro) =>
     return registro.situacao_doc_display ?? ROTULO_STATUS[valor as StatusAtosAdministrativos] ?? String(valor);
   }
   if (coluna === "remocao") return valor ? "Sim" : "Não";
-  if (COLUNAS_DATA.includes(coluna)) return formatarData(String(valor).slice(0, 10));
+  if (COLUNAS_DATA.has(coluna)) return formatarData(String(valor).slice(0, 10));
   return String(valor);
 };
 

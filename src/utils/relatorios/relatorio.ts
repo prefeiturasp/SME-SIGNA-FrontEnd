@@ -86,10 +86,8 @@ export const possuiFiltros = (values: Partial<RelatorioFiltrosForm>) =>
 const lista = (valores: string[] | undefined) =>
   valores && valores.length > 0 ? valores.join(",") : undefined;
 
-const texto = (valor: string | undefined) => {
-  const limpo = valor?.trim();
-  return limpo ? limpo : undefined;
-};
+// String vazia (após o trim) vira undefined e não é enviada.
+const texto = (valor: string | undefined) => valor?.trim() || undefined;
 
 const data = (valor: Date | undefined) => (valor ? format(valor, "yyyy-MM-dd") : undefined);
 
