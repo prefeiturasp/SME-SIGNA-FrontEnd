@@ -103,7 +103,8 @@ export function MultiSelectCheckbox({
   const remover = (optionValue: string, e: React.SyntheticEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    if (!disabled) onChange(value.filter((v) => v !== optionValue));
+    // O botão de remover fica `disabled` junto com o campo, então não chega aqui desabilitado.
+    onChange(value.filter((v) => v !== optionValue));
   };
 
   const selecionadas = value

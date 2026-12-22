@@ -86,4 +86,83 @@ describe("MultiSelectCheckbox", () => {
     abrir();
     expect(screen.getByPlaceholderText("Pesquisar...")).toBeInTheDocument();
   });
+
+  it("abre e fecha a lista pelo teclado", () => {
+    renderSelect();
+    const campo = screen.getByTestId("select-cargo");
+
+    fireEvent.keyDown(campo, { key: "Enter" });
+    expect(campo).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.keyDown(campo, { key: " " });
+    expect(campo).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.keyDown(campo, { key: "a" });
+    expect(campo).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("não abre pelo teclado quando desabilitado", () => {
+    renderSelect([], { disabled: true });
+    const campo = screen.getByTestId("select-cargo");
+
+    fireEvent.keyDown(campo, { key: "Enter" });
+    expect(campo).toHaveAttribute("aria-expanded", "false");
+    expect(campo).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("não remove a tag quando desabilitado", () => {
+    const onChange = renderSelect(["AD"], { disabled: true });
+    const remover = screen.getByRole("button", { name: "Remover Assistente de Diretor (AD)" });
+
+    expect(remover).toBeDisabled();
+    fireEvent.pointerDown(remover);
+    fireEvent.click(remover);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("exibe 'Selecionar todas' sem data-testid", () => {
+    const onChange = vi.fn();
+    render(<MultiSelectCheckbox options={options} value={[]} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(screen.getByText("Selecionar todas"));
+    expect(onChange).toHaveBeenCalledWith(["AD", "CP"]);
+  });
+
+  it("exibe o carregamento", () => {
+    renderSelect([], { isLoading: true });
+    expect(screen.getByTestId("select-cargo").querySelector(".animate-spin")).toBeInTheDocument();
+  });
+
+  it("mostra o estado parcial em 'Selecionar todas' e ignora valores sem opção", () => {
+    renderSelect(["AD", "INEXISTENTE"]);
+    expect(screen.getByText("Assistente de Diretor (AD)")).toBeInTheDocument();
+    expect(screen.queryByText("INEXISTENTE")).not.toBeInTheDocument();
+
+    abrir();
+    const todas = screen.getByTestId("select-cargo-selecionar-todas");
+    expect(todas.querySelector("svg")).toBeInTheDocument();
+  });
+
+  it("exibe a descrição das opções", () => {
+    const onChange = vi.fn();
+    render(
+      <MultiSelectCheckbox
+        options={[{ value: "M", label: "Marcados", description: "Somente remoções." }]}
+        value={[]}
+        onChange={onChange}
+        showSelectAll={false}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("combobox"));
+    expect(screen.getByText("Somente remoções.")).toBeInTheDocument();
+    expect(screen.queryByText("Selecionar todas")).not.toBeInTheDocument();
+  });
+
+  it("oculta 'Selecionar todas' quando não há opções habilitadas", () => {
+    renderSelect([], { options: [{ value: "X", label: "Desabilitada", disabled: true }] });
+    abrir();
+    expect(screen.queryByTestId("select-cargo-selecionar-todas")).not.toBeInTheDocument();
+  });
 });

@@ -176,4 +176,40 @@ describe("FiltroDeRelatorios", () => {
     fireEvent.click(screen.getByTestId("btn-limpar-filtros"));
     expect(onClear).toHaveBeenCalled();
   });
+
+  it("preenche o período ao escolher as datas e limpa ao apagar", async () => {
+    render(<Wrapper defaultValues={{ ...FILTROS_RELATORIO_PADRAO, periodo: { from: new Date(2026, 0, 10) } }} />);
+
+    const [inicio] = document.querySelectorAll<HTMLInputElement>(".ant-picker input");
+    expect(inicio).toHaveValue("10/01/2026");
+
+    fireEvent.mouseDown(inicio);
+    fireEvent.click(inicio);
+    fireEvent.click(await screen.findByTitle("2026-01-05"));
+    fireEvent.click(await screen.findByTitle("2026-01-20"));
+
+    await waitFor(() =>
+      expect(formRef.getValues("periodo")).toEqual({
+        from: new Date(2026, 0, 5),
+        to: expect.any(Date),
+      })
+    );
+    expect(formRef.getValues("periodo")?.to?.getDate()).toBe(20);
+
+    const limpar = document.querySelector(".ant-picker-clear")!;
+    fireEvent.mouseDown(limpar);
+    fireEvent.mouseUp(limpar);
+    fireEvent.click(limpar);
+
+    await waitFor(() => expect(formRef.getValues("periodo")).toBeNull());
+  });
+
+  it("usa a consulta de designação e listas vazias quando o formulário não tem valores", async () => {
+    render(<Wrapper defaultValues={{} as SchemaFiltroDeRelatoriosData} />);
+
+    expect(screen.getByTestId("tipo-consulta-DESIGNACAO")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("select-codigos_ue")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("btn-gerar-relatorio")).toBeDisabled();
+    await waitFor(() => expect(formRef.getValues("codigos_ue")).toBeUndefined());
+  });
 });

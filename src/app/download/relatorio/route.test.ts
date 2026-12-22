@@ -95,4 +95,61 @@ describe("POST /download/relatorio", () => {
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ detail: "Erro ao exportar o relatório" });
   });
+
+  it("usa mensagem padrão quando o JSON do erro não tem detail em texto", async () => {
+    mockToken("token-123");
+    axiosPostMock.mockRejectedValueOnce(
+      buildAxiosError(422, toArrayBuffer(JSON.stringify({ detail: ["campo inválido"] })))
+    );
+
+    const response = await POST(buildRequest({}));
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ detail: "Erro ao exportar o relatório" });
+  });
+
+  it("usa mensagem padrão quando o erro vem sem corpo", async () => {
+    mockToken("token-123");
+    axiosPostMock.mockRejectedValueOnce(buildAxiosError(404));
+
+    const response = await POST(buildRequest({}));
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ detail: "Erro ao exportar o relatório" });
+  });
+
+  it("retorna 500 quando a falha não tem resposta do backend", async () => {
+    mockToken("token-123");
+    axiosPostMock.mockRejectedValueOnce(new Error("ECONNREFUSED"));
+
+    const response = await POST(buildRequest({}));
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ detail: "Erro ao exportar o relatório" });
+  });
+
+  it("ignora headers do backend que não são texto", async () => {
+    mockToken("token-123");
+    axiosPostMock.mockResolvedValueOnce({
+      data: toArrayBuffer("xlsx"),
+      headers: { "content-type": ["a", "b"] },
+    });
+
+    const response = await POST(buildRequest({}));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBeNull();
+  });
+
+  it("retorna 400 quando o corpo da requisição não é JSON válido", async () => {
+    mockToken("token-123");
+
+    const response = await POST(
+      new Request("http://localhost/download/relatorio", { method: "POST", body: "{inválido" })
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ detail: "Corpo da requisição inválido" });
+    expect(axiosPostMock).not.toHaveBeenCalled();
+  });
 });

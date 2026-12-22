@@ -2,7 +2,7 @@ import React from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useOpcoesFiltroRelatorio } from "./useOpcoesFiltroRelatorio";
+import { CHAVE_TITULOS_PROVIMENTO, useOpcoesFiltroRelatorio } from "./useOpcoesFiltroRelatorio";
 import { getDREs, getUEs } from "@/actions/unidades";
 import { getImpedimentosAction } from "@/actions/tipos-impedimentos";
 import { fetchTitulosProvimentoAction } from "@/actions/relatorios";
@@ -15,8 +15,7 @@ vi.mock("@/actions/relatorios", () => ({ fetchTitulosProvimentoAction: vi.fn() }
 vi.mock("@/actions/cargos", () => ({ getCargos: vi.fn() }));
 vi.mock("@/actions/cargos-base", () => ({ fetchTiposUnidadeEducacionalAction: vi.fn() }));
 
-const criarWrapper = () => {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const criarWrapper = (queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => {
   const Wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
@@ -98,5 +97,25 @@ describe("useOpcoesFiltroRelatorio", () => {
 
     await waitFor(() => expect(result.current.carregando.impedimento).toBe(false));
     expect(result.current.opcoesImpedimento).toEqual([]);
+  });
+
+  // Os títulos estão com `enabled: false` até o backend ter o endpoint; a query
+  // é disparada manualmente para validar a busca que será usada ao habilitar.
+  const buscarTitulos = async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderHook(() => useOpcoesFiltroRelatorio([]), { wrapper: criarWrapper(queryClient) });
+    const query = queryClient.getQueryCache().find({ queryKey: [CHAVE_TITULOS_PROVIMENTO] })!;
+    return query.fetch();
+  };
+
+  it("busca os títulos para provimento quando a query é disparada", async () => {
+    await expect(buscarTitulos()).resolves.toEqual([{ value: "PED", label: "Pedagogia" }]);
+    expect(fetchTitulosProvimentoAction).toHaveBeenCalled();
+  });
+
+  it("falha a busca dos títulos quando a action retorna erro", async () => {
+    vi.mocked(fetchTitulosProvimentoAction).mockResolvedValue({ success: false, error: "Sem endpoint" });
+
+    await expect(buscarTitulos()).rejects.toThrow("Sem endpoint");
   });
 });

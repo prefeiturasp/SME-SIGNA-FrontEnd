@@ -64,4 +64,22 @@ describe("exportarRelatorio", () => {
       error: "Erro ao exportar o relatório",
     });
   });
+
+  it("retorna mensagem padrão quando o erro não tem corpo JSON", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("<html>", { status: 502 }));
+
+    expect(await exportarRelatorio(payload)).toEqual({
+      success: false,
+      error: "Erro ao exportar o relatório",
+    });
+  });
+
+  it("retorna mensagem padrão quando o erro JSON não tem detail", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({}, { status: 400 }));
+
+    expect(await exportarRelatorio(payload)).toEqual({
+      success: false,
+      error: "Erro ao exportar o relatório",
+    });
+  });
 });

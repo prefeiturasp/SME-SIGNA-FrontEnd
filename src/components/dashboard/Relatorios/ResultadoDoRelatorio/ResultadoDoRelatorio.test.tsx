@@ -77,7 +77,6 @@ describe("ResultadoDoRelatorio", () => {
     expect(screen.getByText("Tatiane Cristina Marques")).toBeInTheDocument();
     expect(screen.getByText("Aguardando publicação")).toBeInTheDocument();
     expect(screen.getByText("01/03/2026")).toBeInTheDocument();
-    expect(screen.getByTestId("btn-exportar-excel")).toBeEnabled();
     expect(screen.getByTestId("btn-configurar-exibicao")).toBeEnabled();
   });
 
@@ -117,11 +116,13 @@ describe("ResultadoDoRelatorio", () => {
     expect(screen.getByTestId("btn-configurar-exibicao")).toBeDisabled();
   });
 
-  it("chama onExportar ao clicar em exportar", () => {
+  it("mantém a exportação desabilitada mesmo com registros, até o backend ter o endpoint", () => {
     const { onExportar } = renderResultado({ data: [registro] });
 
-    fireEvent.click(screen.getByTestId("btn-exportar-excel"));
-    expect(onExportar).toHaveBeenCalledTimes(1);
+    const botao = screen.getByTestId("btn-exportar-excel");
+    expect(botao).toBeDisabled();
+    fireEvent.click(botao);
+    expect(onExportar).not.toHaveBeenCalled();
   });
 
   it("marca uma coluna em Configurar exibição", async () => {
@@ -131,5 +132,78 @@ describe("ResultadoDoRelatorio", () => {
     fireEvent.click(await screen.findByLabelText("DRE"));
 
     expect(onChangeColunas).toHaveBeenCalledWith(["nome_titular", "dre"]);
+  });
+
+  it("desmarca uma coluna em Configurar exibição", async () => {
+    const { onChangeColunas } = renderResultado({
+      data: [registro],
+      colunasVisiveis: ["dre", "nome_titular"],
+    });
+
+    fireEvent.click(screen.getByTestId("btn-configurar-exibicao"));
+    fireEvent.click(await screen.findByLabelText("DRE"));
+
+    expect(onChangeColunas).toHaveBeenCalledWith(["nome_titular"]);
+  });
+
+  it("não permite desmarcar a última coluna visível", async () => {
+    renderResultado({ data: [registro], colunasVisiveis: ["dre"] });
+
+    fireEvent.click(screen.getByTestId("btn-configurar-exibicao"));
+
+    expect(await screen.findByLabelText("DRE")).toBeDisabled();
+    expect(screen.getByLabelText("Cargo")).toBeEnabled();
+  });
+
+  it("usa o rótulo do status quando o backend não envia o display", () => {
+    renderResultado({
+      data: [
+        { ...registro, situacao_doc: StatusAtosAdministrativos.PUBLICADO, situacao_doc_display: null },
+        { ...registro, id: 3, situacao_doc: "OUTRO" as StatusAtosAdministrativos, situacao_doc_display: null },
+      ],
+    });
+
+    expect(screen.getByText("Publicado")).toBeInTheDocument();
+    expect(screen.getByText("OUTRO")).toBeInTheDocument();
+  });
+
+  it("exibe 'Não' para cessação que não foi por remoção", () => {
+    renderResultado({ data: [{ ...cessacao, remocao: false }], tipo: "CESSACAO" });
+
+    expect(screen.getByText("Não")).toBeInTheDocument();
+  });
+
+  it("usa as colunas de designação quando o tipo não foi informado", () => {
+    render(
+      <ResultadoDoRelatorio
+        data={[registro]}
+        tipo={null}
+        isLoading={false}
+        exportando={false}
+        colunasVisiveis={COLUNAS_RELATORIO_PADRAO}
+        onChangeColunas={vi.fn()}
+        onExportar={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId("tabela-relatorio")).toBeInTheDocument();
+    expect(screen.queryByText("Data da cessação")).not.toBeInTheDocument();
+  });
+
+  it("desabilita a exportação enquanto exporta", () => {
+    renderResultado({ data: [registro], exportando: true });
+
+    const botao = screen.getByTestId("btn-exportar-excel");
+    expect(botao).toBeDisabled();
+    expect(botao.querySelector(".animate-spin")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["relatorio-vazio", null],
+    ["relatorio-sem-dados", []],
+  ] as const)("exibe o carregamento no estado %s", (testId, data) => {
+    renderResultado({ data: data as RelatorioRegistro[] | null, isLoading: true });
+
+    expect(screen.getByTestId(testId).querySelector(".animate-spin")).toBeInTheDocument();
   });
 });
