@@ -207,4 +207,46 @@ describe("cessacaoAction", () => {
       field: undefined,
     });
   });
+
+  it("usa a primeira mensagem da lista do primeiro campo com erro", async () => {
+    mockCookies("token");
+
+    mockedAxios.post.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        status: 400,
+        data: { numero_portaria: ["Número da portaria já cadastrado."] },
+      },
+      message: "Request failed",
+    });
+
+    const result = await cessacaoAction(payloadMock, null);
+
+    expect(result).toEqual({
+      success: false,
+      error: "Número da portaria já cadastrado.",
+      field: undefined,
+    });
+  });
+
+  it("converte em texto o valor do primeiro campo com erro quando não for lista", async () => {
+    mockCookies("token");
+
+    mockedAxios.post.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        status: 400,
+        data: { ano_vigente: 2024 },
+      },
+      message: "Request failed",
+    });
+
+    const result = await cessacaoAction(payloadMock, null);
+
+    expect(result).toEqual({
+      success: false,
+      error: "2024",
+      field: undefined,
+    });
+  });
 });
