@@ -19,8 +19,8 @@ export default function Relatorios() {
     tipoGerado,
     isPending,
     exportando,
-    colunasVisiveis,
-    setColunasVisiveis,
+    configuracao,
+    aplicarConfiguracao,
   } = useRelatorios();
 
   return (
@@ -53,8 +53,8 @@ export default function Relatorios() {
           tipo={tipoGerado}
           isLoading={isPending}
           exportando={exportando}
-          colunasVisiveis={colunasVisiveis}
-          onChangeColunas={setColunasVisiveis}
+          configuracao={configuracao}
+          onAplicarConfiguracao={aplicarConfiguracao}
           onExportar={handleExportar}
         />
       </FundoBranco>

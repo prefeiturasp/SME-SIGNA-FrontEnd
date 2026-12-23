@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import { StatusAtosAdministrativos } from "@/types/designacao";
 import {
   ANO_INICIAL_PORTARIA,
+  COLUNAS_RELATORIO_PADRAO,
   FILTROS_RELATORIO_PADRAO,
+  alternarColuna,
   colunasDoTipo,
+  colunasObrigatoriasDoTipo,
+  colunasOpcionaisDoTipo,
+  configuracoesIguais,
   endpointRelatorio,
   gerarAnosPortaria,
   montarParamsRelatorio,
@@ -128,5 +133,39 @@ describe("colunasDoTipo", () => {
     expect(designacao).not.toContain("data_cessacao");
     expect(designacao).not.toContain("remocao");
     expect(cessacao).toEqual(expect.arrayContaining(["data_cessacao", "remocao"]));
+  });
+});
+
+describe("colunas obrigatórias e opcionais", () => {
+  it("separa as opcionais e deixa o padrão só com as obrigatórias", () => {
+    const opcionais = colunasOpcionaisDoTipo("CESSACAO").map(({ key }) => key);
+    const obrigatorias = colunasObrigatoriasDoTipo("CESSACAO").map(({ key }) => key);
+
+    expect(opcionais).toEqual(["remocao", "tipo_impedimento", "provimento_cargo"]);
+    expect(obrigatorias).not.toEqual(expect.arrayContaining(opcionais));
+    expect(colunasOpcionaisDoTipo("DESIGNACAO").map(({ key }) => key)).not.toContain("remocao");
+    expect(COLUNAS_RELATORIO_PADRAO).toEqual(colunasObrigatoriasDoTipo("CESSACAO").map(({ key }) => key));
+  });
+});
+
+describe("configuracoesIguais", () => {
+  it("ignora a ordem das colunas e compara o agrupamento", () => {
+    expect(
+      configuracoesIguais({ colunas: ["dre", "cargo"], agruparPor: null }, { colunas: ["cargo", "dre"], agruparPor: null })
+    ).toBe(true);
+    expect(
+      configuracoesIguais({ colunas: ["dre"], agruparPor: "dre" }, { colunas: ["dre"], agruparPor: null })
+    ).toBe(false);
+    expect(configuracoesIguais({ colunas: ["dre"], agruparPor: null }, { colunas: ["dre", "cargo"], agruparPor: null })).toBe(
+      false
+    );
+  });
+});
+
+describe("alternarColuna", () => {
+  it("adiciona sem duplicar e remove a coluna", () => {
+    expect(alternarColuna(["dre"], "cargo", true)).toEqual(["dre", "cargo"]);
+    expect(alternarColuna(["dre", "cargo"], "cargo", true)).toEqual(["dre", "cargo"]);
+    expect(alternarColuna(["dre", "cargo"], "dre", false)).toEqual(["cargo"]);
   });
 });

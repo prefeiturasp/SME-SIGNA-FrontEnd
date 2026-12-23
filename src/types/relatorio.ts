@@ -110,6 +110,11 @@ export type ColunaRelatorio =
   | "tipo_impedimento"
   | "provimento_cargo";
 
+export interface ConfiguracaoDeExibicao {
+  colunas: ColunaRelatorio[];
+  agruparPor: ColunaRelatorio | null;
+}
+
 export interface ExportarRelatorioPayload extends RelatorioFiltrosParams {
   tipo: TipoConsultaRelatorio;
   colunas: ColunaRelatorio[];

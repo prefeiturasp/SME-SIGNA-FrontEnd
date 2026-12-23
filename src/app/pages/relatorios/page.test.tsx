@@ -23,8 +23,8 @@ const mockHook = () => {
     relatorioGerado: false,
     isPending: false,
     exportando: false,
-    colunasVisiveis: [],
-    setColunasVisiveis: vi.fn(),
+    configuracao: { colunas: [], agruparPor: null },
+    aplicarConfiguracao: vi.fn(),
   } as unknown as ReturnType<typeof useRelatorios>);
 };
 

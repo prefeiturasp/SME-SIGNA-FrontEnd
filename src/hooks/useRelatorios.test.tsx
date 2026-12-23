@@ -69,7 +69,7 @@ describe("useRelatorios", () => {
 
     act(() => {
       // Colunas exclusivas de cessação não vão na exportação de designações.
-      result.current.setColunasVisiveis(["dre", "nome_titular", "remocao"]);
+      result.current.aplicarConfiguracao({ colunas: ["dre", "nome_titular", "remocao"], agruparPor: null });
       // Alterar o formulário depois de gerar não muda o que será exportado.
       result.current.filterForm.setValue("nome_titular", "Outro");
     });

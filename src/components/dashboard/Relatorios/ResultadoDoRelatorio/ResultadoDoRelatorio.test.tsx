@@ -1,9 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ResultadoDoRelatorio from "./ResultadoDoRelatorio";
 import { StatusAtosAdministrativos } from "@/types/designacao";
-import { RelatorioRegistro } from "@/types/relatorio";
-import { COLUNAS_RELATORIO_PADRAO } from "@/utils/relatorios/relatorio";
+import { ColunaRelatorio, RelatorioRegistro } from "@/types/relatorio";
+import {
+  COLUNAS_RELATORIO,
+  CONFIGURACAO_DE_EXIBICAO_PADRAO,
+} from "@/utils/relatorios/relatorio";
 
 // A tabela com cabeçalho fixo (sticky) usa ResizeObserver, que o jsdom não implementa.
 globalThis.ResizeObserver ??= class {
@@ -44,15 +47,19 @@ const cessacao: RelatorioRegistro = {
   remocao: true,
 };
 
+const TODAS_AS_COLUNAS = COLUNAS_RELATORIO.map(({ key }) => key);
+
+const comColunas = (colunas: ColunaRelatorio[]) => ({ colunas, agruparPor: null });
+
 const renderResultado = (props: Partial<React.ComponentProps<typeof ResultadoDoRelatorio>> = {}) => {
-  const handlers = { onChangeColunas: vi.fn(), onExportar: vi.fn() };
+  const handlers = { onAplicarConfiguracao: vi.fn(), onExportar: vi.fn() };
   render(
     <ResultadoDoRelatorio
       data={null}
       tipo={props.tipo ?? (props.data ? "DESIGNACAO" : null)}
       isLoading={false}
       exportando={false}
-      colunasVisiveis={COLUNAS_RELATORIO_PADRAO}
+      configuracao={CONFIGURACAO_DE_EXIBICAO_PADRAO}
       {...handlers}
       {...props}
     />
@@ -81,7 +88,7 @@ describe("ResultadoDoRelatorio", () => {
   });
 
   it("exibe as colunas de cessação só no relatório de cessações", () => {
-    renderResultado({ data: [cessacao], tipo: "CESSACAO" });
+    renderResultado({ data: [cessacao], tipo: "CESSACAO", configuracao: comColunas(TODAS_AS_COLUNAS) });
 
     expect(screen.getAllByText("Data da cessação").length).toBeGreaterThan(0);
     expect(screen.getByText("20/05/2026")).toBeInTheDocument();
@@ -96,7 +103,7 @@ describe("ResultadoDoRelatorio", () => {
   });
 
   it("exibe só as colunas visíveis", () => {
-    renderResultado({ data: [registro], colunasVisiveis: ["dre", "nome_titular"] });
+    renderResultado({ data: [registro], configuracao: comColunas(["dre", "nome_titular"]) });
 
     expect(screen.getByText("José Victor Ferreira")).toBeInTheDocument();
     expect(screen.queryByText("Tatiane Cristina Marques")).not.toBeInTheDocument();
@@ -125,34 +132,55 @@ describe("ResultadoDoRelatorio", () => {
     expect(onExportar).not.toHaveBeenCalled();
   });
 
-  it("marca uma coluna em Configurar exibição", async () => {
-    const { onChangeColunas } = renderResultado({ data: [registro], colunasVisiveis: ["nome_titular"] });
+  it("abre o modal com as colunas obrigatórias travadas e o aplicar desabilitado", async () => {
+    renderResultado({ data: [registro] });
 
     fireEvent.click(screen.getByTestId("btn-configurar-exibicao"));
-    fireEvent.click(await screen.findByLabelText("DRE"));
 
-    expect(onChangeColunas).toHaveBeenCalledWith(["nome_titular", "dre"]);
+    expect(await screen.findByText("Configuração de exibição")).toBeInTheDocument();
+    expect(screen.getByLabelText("DRE")).toBeDisabled();
+    expect(screen.getByLabelText("DRE")).toBeChecked();
+    expect(screen.getByLabelText("Tipo de impedimento")).toBeEnabled();
+    expect(screen.getByLabelText("Tipo de impedimento")).not.toBeChecked();
+    expect(screen.queryByLabelText("Cessação por remoção")).not.toBeInTheDocument();
+    expect(screen.getByTestId("btn-aplicar-configuracao")).toBeDisabled();
   });
 
-  it("desmarca uma coluna em Configurar exibição", async () => {
-    const { onChangeColunas } = renderResultado({
-      data: [registro],
-      colunasVisiveis: ["dre", "nome_titular"],
+  it("aplica a coluna opcional marcada e fecha o modal", async () => {
+    const { onAplicarConfiguracao } = renderResultado({ data: [registro] });
+
+    fireEvent.click(screen.getByTestId("btn-configurar-exibicao"));
+    fireEvent.click(await screen.findByLabelText("Tipo de impedimento"));
+    fireEvent.click(screen.getByTestId("btn-aplicar-configuracao"));
+
+    expect(onAplicarConfiguracao).toHaveBeenCalledWith({
+      ...CONFIGURACAO_DE_EXIBICAO_PADRAO,
+      colunas: [...CONFIGURACAO_DE_EXIBICAO_PADRAO.colunas, "tipo_impedimento"],
     });
-
-    fireEvent.click(screen.getByTestId("btn-configurar-exibicao"));
-    fireEvent.click(await screen.findByLabelText("DRE"));
-
-    expect(onChangeColunas).toHaveBeenCalledWith(["nome_titular"]);
+    await waitFor(() => expect(screen.queryByText("Configuração de exibição")).not.toBeInTheDocument());
   });
 
-  it("não permite desmarcar a última coluna visível", async () => {
-    renderResultado({ data: [registro], colunasVisiveis: ["dre"] });
+  it("descarta as alterações ao cancelar", async () => {
+    const { onAplicarConfiguracao } = renderResultado({ data: [registro] });
+
+    fireEvent.click(screen.getByTestId("btn-configurar-exibicao"));
+    fireEvent.click(await screen.findByLabelText("Tipo de impedimento"));
+    fireEvent.click(screen.getByTestId("btn-cancelar-configuracao"));
+    await waitFor(() => expect(screen.queryByText("Configuração de exibição")).not.toBeInTheDocument());
 
     fireEvent.click(screen.getByTestId("btn-configurar-exibicao"));
 
-    expect(await screen.findByLabelText("DRE")).toBeDisabled();
-    expect(screen.getByLabelText("Cargo")).toBeEnabled();
+    expect(await screen.findByLabelText("Tipo de impedimento")).not.toBeChecked();
+    expect(onAplicarConfiguracao).not.toHaveBeenCalled();
+  });
+
+  it("mostra a remoção como opcional no relatório de cessações", async () => {
+    renderResultado({ data: [cessacao], tipo: "CESSACAO" });
+
+    fireEvent.click(screen.getByTestId("btn-configurar-exibicao"));
+
+    expect(await screen.findByLabelText("Cessação por remoção")).toBeEnabled();
+    expect(screen.getByLabelText("Data da cessação")).toBeDisabled();
   });
 
   it("usa o rótulo do status quando o backend não envia o display", () => {
@@ -168,7 +196,11 @@ describe("ResultadoDoRelatorio", () => {
   });
 
   it("exibe 'Não' para cessação que não foi por remoção", () => {
-    renderResultado({ data: [{ ...cessacao, remocao: false }], tipo: "CESSACAO" });
+    renderResultado({
+      data: [{ ...cessacao, remocao: false }],
+      tipo: "CESSACAO",
+      configuracao: comColunas(TODAS_AS_COLUNAS),
+    });
 
     expect(screen.getByText("Não")).toBeInTheDocument();
   });
@@ -180,8 +212,8 @@ describe("ResultadoDoRelatorio", () => {
         tipo={null}
         isLoading={false}
         exportando={false}
-        colunasVisiveis={COLUNAS_RELATORIO_PADRAO}
-        onChangeColunas={vi.fn()}
+        configuracao={CONFIGURACAO_DE_EXIBICAO_PADRAO}
+        onAplicarConfiguracao={vi.fn()}
         onExportar={vi.fn()}
       />
     );

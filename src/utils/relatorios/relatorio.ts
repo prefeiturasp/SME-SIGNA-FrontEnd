@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { StatusAtosAdministrativos } from "@/types/designacao";
 import {
   ColunaRelatorio,
+  ConfiguracaoDeExibicao,
   OpcaoRelatorio,
   RelatorioFiltrosForm,
   RelatorioFiltrosParams,
@@ -126,6 +127,7 @@ interface DefinicaoColuna {
   title: string;
   width: number;
   apenasCessacao?: boolean;
+  opcional?: boolean;
 }
 
 export const COLUNAS_RELATORIO: DefinicaoColuna[] = [
@@ -145,13 +147,43 @@ export const COLUNAS_RELATORIO: DefinicaoColuna[] = [
   { key: "data_inicio", title: "Data de início", width: 140 },
   { key: "data_fim", title: "Data de término", width: 140 },
   { key: "data_cessacao", title: "Data da cessação", width: 150, apenasCessacao: true },
-  { key: "remocao", title: "Cessação por remoção", width: 180, apenasCessacao: true },
-  { key: "tipo_impedimento", title: "Tipo de impedimento", width: 200 },
-  { key: "provimento_cargo", title: "Título para provimento do cargo", width: 240 },
+  { key: "remocao", title: "Cessação por remoção", width: 180, apenasCessacao: true, opcional: true },
+  { key: "tipo_impedimento", title: "Tipo de impedimento", width: 200, opcional: true },
+  { key: "provimento_cargo", title: "Título para provimento do cargo", width: 240, opcional: true },
 ];
 
-export const COLUNAS_RELATORIO_PADRAO: ColunaRelatorio[] = COLUNAS_RELATORIO.map(({ key }) => key);
+export const COLUNAS_RELATORIO_PADRAO: ColunaRelatorio[] = COLUNAS_RELATORIO.filter(
+  ({ opcional }) => !opcional
+).map(({ key }) => key);
 
 /** Colunas disponíveis no relatório do tipo informado. */
 export const colunasDoTipo = (tipo: TipoConsultaRelatorio) =>
   COLUNAS_RELATORIO.filter((coluna) => tipo === "CESSACAO" || !coluna.apenasCessacao);
+
+export const colunasObrigatoriasDoTipo = (tipo: TipoConsultaRelatorio) =>
+  colunasDoTipo(tipo).filter(({ opcional }) => !opcional);
+
+export const colunasOpcionaisDoTipo = (tipo: TipoConsultaRelatorio) =>
+  colunasDoTipo(tipo).filter(({ opcional }) => opcional);
+
+export const CONFIGURACAO_DE_EXIBICAO_PADRAO: ConfiguracaoDeExibicao = {
+  colunas: COLUNAS_RELATORIO_PADRAO,
+  agruparPor: null,
+};
+
+const mesmasColunas = (colunas: ColunaRelatorio[], outras: ColunaRelatorio[]) =>
+  colunas.length === outras.length && colunas.every((coluna) => outras.includes(coluna));
+
+export const configuracoesIguais = (
+  configuracao: ConfiguracaoDeExibicao,
+  outra: ConfiguracaoDeExibicao
+) => configuracao.agruparPor === outra.agruparPor && mesmasColunas(configuracao.colunas, outra.colunas);
+
+export const alternarColuna = (
+  colunas: ColunaRelatorio[],
+  coluna: ColunaRelatorio,
+  marcada: boolean
+): ColunaRelatorio[] => {
+  const semColuna = colunas.filter((key) => key !== coluna);
+  return marcada ? [...semColuna, coluna] : semColuna;
+};

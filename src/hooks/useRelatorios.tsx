@@ -6,14 +6,14 @@ import schemaFiltroDeRelatorios, {
   SchemaFiltroDeRelatoriosData,
 } from "@/components/dashboard/Relatorios/FiltroDeRelatorios/schemaFiltroDeRelatorios";
 import {
-  ColunaRelatorio,
+  ConfiguracaoDeExibicao,
   RelatorioFiltrosForm,
   RelatorioFiltrosParams,
   RelatorioRegistro,
   TipoConsultaRelatorio,
 } from "@/types/relatorio";
 import {
-  COLUNAS_RELATORIO_PADRAO,
+  CONFIGURACAO_DE_EXIBICAO_PADRAO,
   FILTROS_RELATORIO_PADRAO,
   colunasDoTipo,
   montarParamsRelatorio,
@@ -34,7 +34,7 @@ export function useRelatorios() {
     tipo: TipoConsultaRelatorio;
     params: RelatorioFiltrosParams;
   } | null>(null);
-  const [colunasVisiveis, setColunasVisiveis] = useState<ColunaRelatorio[]>(COLUNAS_RELATORIO_PADRAO);
+  const [configuracao, setConfiguracao] = useState<ConfiguracaoDeExibicao>(CONFIGURACAO_DE_EXIBICAO_PADRAO);
 
   const filterForm = useForm<SchemaFiltroDeRelatoriosData>({
     resolver: zodResolver(schemaFiltroDeRelatorios),
@@ -89,7 +89,7 @@ export function useRelatorios() {
     const result = await exportarRelatorio({
       tipo,
       ...params,
-      colunas: colunasVisiveis.filter((coluna) => colunasDisponiveis.has(coluna)),
+      colunas: configuracao.colunas.filter((coluna) => colunasDisponiveis.has(coluna)),
     });
     setExportando(false);
 
@@ -114,7 +114,7 @@ export function useRelatorios() {
     tipoGerado: filtrosGerados?.tipo ?? null,
     isPending,
     exportando,
-    colunasVisiveis,
-    setColunasVisiveis,
+    configuracao,
+    aplicarConfiguracao: setConfiguracao,
   };
 }

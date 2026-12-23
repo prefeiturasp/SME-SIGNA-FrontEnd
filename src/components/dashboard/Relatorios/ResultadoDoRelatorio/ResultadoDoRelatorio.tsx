@@ -1,15 +1,20 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Popover, Table } from "antd";
+import { Table } from "antd";
 import type { TableProps } from "antd";
 import { FileSearch, FileSpreadsheet, Loader2, SearchX, Settings } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import ModalConfiguracaoDeExibicao from "@/components/dashboard/Relatorios/ConfiguracaoDeExibicao/ModalConfiguracaoDeExibicao";
 import { formatarData } from "@/lib/utils";
 import { StatusAtosAdministrativos } from "@/types/designacao";
-import { ColunaRelatorio, RelatorioRegistro, TipoConsultaRelatorio } from "@/types/relatorio";
+import {
+  ColunaRelatorio,
+  ConfiguracaoDeExibicao,
+  RelatorioRegistro,
+  TipoConsultaRelatorio,
+} from "@/types/relatorio";
 import { colunasDoTipo } from "@/utils/relatorios/relatorio";
 
 const ROTULO_STATUS: Record<StatusAtosAdministrativos, string> = {
@@ -54,54 +59,13 @@ const IconeEstadoVazio = ({ children }: { children: React.ReactNode }) => (
   </span>
 );
 
-interface ConfigurarExibicaoProps {
-  tipo: TipoConsultaRelatorio;
-  colunasVisiveis: ColunaRelatorio[];
-  onChange: (colunas: ColunaRelatorio[]) => void;
-}
-
-const ConfigurarExibicao: React.FC<ConfigurarExibicaoProps> = ({ tipo, colunasVisiveis, onChange }) => {
-  const colunas = colunasDoTipo(tipo);
-  const visiveisNoTipo = colunas.filter(({ key }) => colunasVisiveis.includes(key));
-
-  const alternar = (coluna: ColunaRelatorio, marcada: boolean) => {
-    // Colunas exclusivas do outro tipo continuam guardadas na seleção.
-    const proximas = marcada
-      ? [...colunasVisiveis, coluna]
-      : colunasVisiveis.filter((key) => key !== coluna);
-    onChange(proximas);
-  };
-
-  return (
-    <div className="flex max-h-[360px] w-[280px] flex-col gap-2 overflow-y-auto" data-testid="configurar-exibicao">
-      <p className="text-[14px] font-bold text-[#313131]">Colunas exibidas</p>
-      {colunas.map(({ key, title }) => {
-        const marcada = colunasVisiveis.includes(key);
-        const id = `coluna-${key}`;
-        return (
-          <label key={key} htmlFor={id} className="flex cursor-pointer items-center gap-2 text-[14px]">
-            <Checkbox
-              id={id}
-              checked={marcada}
-              // Ao menos uma coluna precisa ficar visível.
-              disabled={marcada && visiveisNoTipo.length === 1}
-              onCheckedChange={(checked) => alternar(key, checked === true)}
-            />
-            {title}
-          </label>
-        );
-      })}
-    </div>
-  );
-};
-
 interface Props {
   data: RelatorioRegistro[] | null;
   tipo: TipoConsultaRelatorio | null;
   isLoading: boolean;
   exportando: boolean;
-  colunasVisiveis: ColunaRelatorio[];
-  onChangeColunas: (colunas: ColunaRelatorio[]) => void;
+  configuracao: ConfiguracaoDeExibicao;
+  onAplicarConfiguracao: (configuracao: ConfiguracaoDeExibicao) => void;
   onExportar: () => void;
 }
 
@@ -110,8 +74,8 @@ const ResultadoDoRelatorio: React.FC<Props> = ({
   tipo,
   isLoading,
   exportando,
-  colunasVisiveis,
-  onChangeColunas,
+  configuracao,
+  onAplicarConfiguracao,
   onExportar,
 }) => {
   const relatorioGerado = data !== null;
@@ -120,8 +84,8 @@ const ResultadoDoRelatorio: React.FC<Props> = ({
   const tipoExibido = tipo ?? "DESIGNACAO";
 
   const colunasExibidas = useMemo(
-    () => colunasDoTipo(tipoExibido).filter(({ key }) => colunasVisiveis.includes(key)),
-    [tipoExibido, colunasVisiveis]
+    () => colunasDoTipo(tipoExibido).filter(({ key }) => configuracao.colunas.includes(key)),
+    [tipoExibido, configuracao.colunas]
   );
 
   const columns = useMemo<TableProps<RelatorioRegistro>["columns"]>(
@@ -168,10 +132,10 @@ const ResultadoDoRelatorio: React.FC<Props> = ({
             )}
           </Button>
 
-          <Popover
-            trigger="click"
-            placement="bottomRight"
-            content={<ConfigurarExibicao tipo={tipoExibido} colunasVisiveis={colunasVisiveis} onChange={onChangeColunas} />}
+          <ModalConfiguracaoDeExibicao
+            tipo={tipoExibido}
+            configuracao={configuracao}
+            onAplicar={onAplicarConfiguracao}
           >
             <Button
               type="button"
@@ -183,7 +147,7 @@ const ResultadoDoRelatorio: React.FC<Props> = ({
               <span className="font-bold">Configurar exibição</span>
               <Settings width={16} height={16} />
             </Button>
-          </Popover>
+          </ModalConfiguracaoDeExibicao>
         </div>
       </div>
 

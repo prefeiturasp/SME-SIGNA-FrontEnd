@@ -58,6 +58,13 @@ layer(base);
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
+  --color-texto-principal: #313131;
+  --color-texto-desabilitado: #9CA3B9;
+  --color-borda-padrao: #DADADA;
+  --color-marca: #B22B2A;
+  --color-overlay: #00000080;
+  --color-botao-desabilitado: #D7D7D7;
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
