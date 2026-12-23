@@ -239,4 +239,17 @@ describe("useAtosAdministrativos", () => {
     expect(result.current.filterForm).toBeDefined();
     expect(typeof result.current.buscar).toBe("function");
   });
+
+  it("não envia o tipo quando o filtro está em TODOS", async () => {
+    formValues = { ...formValues, tipo: "TODOS" };
+    fetchAtosAdministrativosMock.mockResolvedValueOnce({ success: true, data: { results: [] } });
+
+    renderHook(() => useAtosAdministrativos());
+
+    await waitFor(() => {
+      expect(fetchAtosAdministrativosMock).toHaveBeenCalledWith(
+        expect.objectContaining({ tipo: undefined, page: 1 })
+      );
+    });
+  });
 });
