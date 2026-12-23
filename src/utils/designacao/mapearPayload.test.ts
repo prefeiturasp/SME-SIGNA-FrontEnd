@@ -487,6 +487,15 @@ describe("mapearPayloadDesignacao", () => {
 
         expect(result?.cargo_vaga).toBeUndefined();
     });
+
+    it("converte impedimento_substituicao para número quando informado", () => {
+        const result = mapearPayloadDesignacao({
+            ...formBase,
+            impedimento_substituicao: "4",
+        } as unknown as FormDesignacaoEServidorIndicado);
+
+        expect(result?.impedimento_substituicao).toBe(4);
+    });
 });
 
 describe("encontrarCargoDoTitular", () => {
