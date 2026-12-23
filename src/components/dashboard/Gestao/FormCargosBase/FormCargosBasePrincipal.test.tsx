@@ -210,6 +210,16 @@ describe("FormCargosBasePrincipal", () => {
     expect(screen.getByTestId("input-provimento")).toHaveValue("portando diploma de Pedagogia");
   });
 
+  it("mostra o provimento vazio quando o valor do campo é nulo", () => {
+    fieldValueMock.mockReturnValue(null as unknown as string);
+
+    render(<FormCargosBasePrincipal CargosBaseOpcoes={[]} isEditing={true} isLoading={false} />);
+
+    expect(textareaSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ "data-testid": "input-provimento", value: "" }),
+    );
+  });
+
   it("desabilita combobox quando está editando ou carregando", () => {
     render(<FormCargosBasePrincipal CargosBaseOpcoes={[]} isEditing={true} isLoading={false} />);
 

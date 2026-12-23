@@ -188,4 +188,29 @@ describe("AnularApostilaTornarSemEfeitoFormCard", () => {
       })
     );
   });
+
+  it("não submete o formulário quando os blocos pedem para editar o servidor", () => {
+    render(
+      <AnularApostilaTornarSemEfeitoFormCard
+        form={createFormMock()}
+        onSubmit={onSubmitMock}
+        tipoPortaria="designacao"
+        dadosIndicado={null}
+        dadosPortaria={null}
+        dadosPortariaCessacao={null}
+        triggerField="apostila_insubsistencia"
+        onGerarPortaria={onGerarPortariaMock}
+        mostrarEditor={false}
+        htmlPortaria=""
+        tituloForm="Dados da portaria de anulação"
+      />
+    );
+
+    const { onSubmitEditarServidor } = blocosPropsMock.mock.calls[0][0] as {
+      onSubmitEditarServidor: () => void;
+    };
+    onSubmitEditarServidor();
+
+    expect(onSubmitMock).not.toHaveBeenCalled();
+  });
 });

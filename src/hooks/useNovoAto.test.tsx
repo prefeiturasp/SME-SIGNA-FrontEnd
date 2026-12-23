@@ -320,4 +320,41 @@ describe("useNovoAto", () => {
 
     expect(result.current.errorMessage).toBeNull();
   });
+
+  it("tornar-sem-efeito: quando a insubsistência não é encontrada, informa o erro e não navega", async () => {
+    vi.mocked(buscarInsubsistenciaPorPortariaAction).mockResolvedValue(erroNaoEncontrado);
+
+    const { result } = renderHook(() => useNovoAto());
+
+    let sucesso: boolean | undefined;
+    await act(async () => {
+      sucesso = await result.current.buscar("tornar-sem-efeito", "300", "2026");
+    });
+
+    expect(sucesso).toBe(false);
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(result.current.errorMessage).toBe(
+      "Nenhum registro foi encontrado para essa portaria."
+    );
+  });
+
+  it("insubsistencia: quando o ato encontrado não tem id, informa o erro e não navega", async () => {
+    vi.mocked(buscarDesignacaoPorPortariaAction).mockResolvedValue({
+      success: true,
+      data: { id: null } as unknown as DesignacaoResponse,
+    });
+
+    const { result } = renderHook(() => useNovoAto());
+
+    let sucesso: boolean | undefined;
+    await act(async () => {
+      sucesso = await result.current.buscar("insubsistencia", "200", "2026");
+    });
+
+    expect(sucesso).toBe(false);
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(result.current.errorMessage).toBe(
+      "Nenhum registro foi encontrado para essa portaria."
+    );
+  });
 });
