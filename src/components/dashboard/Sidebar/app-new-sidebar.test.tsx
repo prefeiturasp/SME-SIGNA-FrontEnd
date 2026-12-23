@@ -119,7 +119,7 @@ describe("app-new-sidebar", () => {
         expect(MENU_NOMEACAO.url).toBe("/pages/nomeacao");
     });
 
-    it("define Designações com os filhos de atos, publicação, laudas, cargos base e textos de portaria", () => {
+    it("define Designações com os filhos de atos, publicação, laudas, cargos base, textos de portaria e unidades", () => {
         expect(MENU_DESIGNACAO.url).toBeUndefined();
         expect(MENU_DESIGNACAO.children?.map(({ title, url }) => ({ title, url }))).toEqual([
             { title: "Atos administrativos", url: "/pages/atos-administrativos" },
@@ -127,6 +127,7 @@ describe("app-new-sidebar", () => {
             { title: "Laudas", url: "/pages/baixar-lauda" },
             { title: "Cargos base", url: "/pages/gestao/cargos-base" },
             { title: "Textos de portaria", url: "/pages/gestao/textos-de-portaria" },
+            { title: "Unidades", url: "/pages/gestao/unidades" },
         ]);
     });
 
@@ -180,6 +181,7 @@ describe("app-new-sidebar", () => {
             "/pages/baixar-lauda",
             "/pages/gestao/cargos-base",
             "/pages/gestao/textos-de-portaria",
+            "/pages/gestao/unidades",
             "/pages/nomeacao",
             "/pages/protocolo",
             "/pages/apoio-administrativo",

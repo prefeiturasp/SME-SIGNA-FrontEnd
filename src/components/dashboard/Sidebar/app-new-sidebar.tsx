@@ -31,6 +31,7 @@ export enum MenuEnum {
   GestaoDeRemetentes,
   CargosBase,
   TextosDePortaria,
+  Unidades,
 }
 
 export const MENU_MEUS_DADOS: MenuItemConectaProps = {
@@ -69,6 +70,11 @@ export const MENU_DESIGNACAO: MenuItemConectaProps = {
       key: MenuEnum.TextosDePortaria,
       title: 'Textos de portaria',
       url: "/pages/gestao/textos-de-portaria",
+    },
+    {
+      key: MenuEnum.Unidades,
+      title: 'Unidades',
+      url: "/pages/gestao/unidades",
     },
   ],
 };

@@ -87,4 +87,17 @@ describe("FormularioBuscaDesignacao", () => {
       expect(screen.getByRole("button", { name: /Pesquisar/i })).toBeEnabled()
     );
   });
+
+  it("preenche o RF quando os valores padrão chegam depois da renderização", () => {
+    const onBusca = vi.fn();
+    const { rerender } = render(<FormularioBuscaDesignacao onBuscaDesignacao={onBusca} />);
+
+    expect(screen.getByPlaceholderText("Entre com RF")).toHaveValue("");
+
+    rerender(
+      <FormularioBuscaDesignacao onBuscaDesignacao={onBusca} defaultValues={{ rf: "1234567" }} />
+    );
+
+    expect(screen.getByPlaceholderText("Entre com RF")).toHaveValue("1234567");
+  });
 });

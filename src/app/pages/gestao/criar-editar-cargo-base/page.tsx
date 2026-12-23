@@ -10,7 +10,8 @@ import type { FieldErrors } from "react-hook-form";
 import FormCargosBasePrincipal from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBasePrincipal";
 import FormCargosBaseSecundario from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseSecundario";
 import FormCargosBaseModulo from "@/components/dashboard/Gestao/FormCargosBase/FormCargosBaseModulo";
-import StepperCargoBase from "@/components/dashboard/Gestao/FormCargosBase/StepperCargoBase";
+import CardEtapas from "@/components/ui/CardEtapas/CardEtapas";
+import { ETAPAS_CARGO_BASE } from "@/components/dashboard/Gestao/FormCargosBase/etapasCargoBase";
 import { useCriarEditarCargosBase } from "@/hooks/useCriarEditarCargosBase";
 import { useBuscarTiposUnidadeEducacional } from "@/hooks/useBuscarTiposUnidadeEducacional";
 import FullPageLoader from "@/components/ui/FullPageLoader";
@@ -166,9 +167,7 @@ export default function CriarEditarCargoBase() {
         />
 
         <div className="w-full flex flex-col gap-4 mb-4 mt-8">
-          <FundoBranco className="w-full">
-            <StepperCargoBase current={passoAtual} className="w-full lg:w-1/2" />
-          </FundoBranco>
+          <CardEtapas {...ETAPAS_CARGO_BASE} etapaAtual={passoAtual} />
 
           <FundoBranco className={passoAtual === 0 ? "w-full" : "hidden"}>
             <FormCargosBasePrincipal CargosBaseOpcoes={CargosBaseOpcoes} isEditing={id !== null} isLoading={isLoading}/>

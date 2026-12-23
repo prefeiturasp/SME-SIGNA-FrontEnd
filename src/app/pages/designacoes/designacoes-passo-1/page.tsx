@@ -1,7 +1,7 @@
 "use client";
 
-import StepperDesignacao from "@/components/dashboard/Designacao/StepperDesignacao";
-import FundoBranco from "@/components/dashboard/FundoBranco/QuadroBranco";
+import CardEtapas from "@/components/ui/CardEtapas/CardEtapas";
+import { ETAPAS_DESIGNACAO } from "@/components/dashboard/Designacao/etapasDesignacao";
 import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import { Alert, Card } from "antd";
 import Designacao from "@/assets/icons/Designacao";
@@ -133,9 +133,7 @@ export default function DesignacoesPasso1() {
         showBackButton={false}
       />
 
-      <FundoBranco>
-        <StepperDesignacao current={0} />
-      </FundoBranco>
+      <CardEtapas {...ETAPAS_DESIGNACAO} etapaAtual={0} />
 
       <Card
         title={

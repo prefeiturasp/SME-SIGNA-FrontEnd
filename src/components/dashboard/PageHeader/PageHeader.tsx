@@ -19,6 +19,8 @@ import { useRouter } from "next/navigation";
 interface PageHeaderProps {
     title: React.ReactNode;
     showBackButton?: boolean;
+    /** Exibe a seta no botão "Voltar"; algumas telas usam só o texto. */
+    showBackIcon?: boolean;
     icon?: React.ReactNode;
     breadcrumbs?: { title: string; href?: string; onClick?: React.MouseEventHandler<HTMLAnchorElement> }[];
     createButton?: React.ReactNode;
@@ -27,6 +29,7 @@ interface PageHeaderProps {
 const PageHeader: React.FC<PageHeaderProps> = ({
     title,
     showBackButton = false,
+    showBackIcon = true,
     icon,
     breadcrumbs,
     createButton,
@@ -98,7 +101,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({
                             onClick={() => router.back()}
                         >
                             <span className="font-bold">Voltar</span>
-                            <ArrowLeft width={24} height={24} />
+                            {showBackIcon && <ArrowLeft width={24} height={24} />}
                         </Button>
                     )}
 

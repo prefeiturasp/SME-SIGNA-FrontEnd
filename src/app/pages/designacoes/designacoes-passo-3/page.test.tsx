@@ -59,12 +59,8 @@ vi.mock("@/components/dashboard/PageHeader/PageHeader", () => ({
   default: ({ title }: { title: ReactNode }) => <h1>{title}</h1>,
 }));
 
-vi.mock("@/components/dashboard/FundoBranco/QuadroBranco", () => ({
-  default: ({ children }: { children: ReactNode }) => <section>{children}</section>,
-}));
-
-vi.mock("@/components/dashboard/Designacao/StepperDesignacao", () => ({
-  default: ({ current }: { current: number }) => <div data-testid="stepper">Passo {current}</div>,
+vi.mock("@/components/ui/CardEtapas/CardEtapas", () => ({
+  default: ({ etapaAtual }: { etapaAtual: number }) => <div data-testid="stepper">Passo {etapaAtual}</div>,
 }));
 
 vi.mock("@/components/dashboard/Designacao/BotoesDeNavegacao", () => ({
@@ -824,5 +820,21 @@ describe("DesignacoesPasso3 - Testes", () => {
 
     fireEvent.click(screen.getByText("Salvar"));
     expect(designacaoAction).not.toHaveBeenCalled();
+  });
+
+  it("exibe a mensagem padrão quando o salvamento falha com algo que não é Error", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(designacaoAction).mockRejectedValueOnce("falha desconhecida");
+
+    render(<DesignacoesPasso3 />);
+    await screen.findByTestId("editor-sei");
+    fireEvent.click(screen.getByText("Salvar"));
+
+    await waitFor(() => {
+      expect(notificationErrorMock).toHaveBeenCalledWith({
+        title: "Erro ao salvar portaria: Erro ao salvar a portaria!",
+      });
+    });
+    consoleErrorSpy.mockRestore();
   });
 });

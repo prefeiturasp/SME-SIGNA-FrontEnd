@@ -512,6 +512,17 @@ describe("PortariaDesigacaoFields", () => {
     expect(screen.queryByTestId("select-item-1")).not.toBeInTheDocument();
     expect(screen.getByTestId("loading-spinner")).toBeInTheDocument();
   });
+
+  it.each([
+    [1, "(1 dia)"],
+    [16, "(16 dias)"],
+  ])("mostra a contagem de %i no rótulo da data final", (dias, texto) => {
+    render(
+      <FormWrapper onMethods={() => undefined}>
+        <PortariaDesigacaoFields isLoading={false} diasPeriodo={dias} />
+      </FormWrapper>,
+    );
+
+    expect(screen.getByTestId("contagem-dias-periodo")).toHaveTextContent(texto);
+  });
 });
-
-

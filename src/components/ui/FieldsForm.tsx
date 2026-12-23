@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Field } from "@/components/ui/field";
 import { FieldValues, Control, FieldPath } from "react-hook-form";
 import type { ReactNode } from "react";
-import { FormControl, FormField, FormLabel, FormMessage, FormItem } from "./form";
+import { FormControl, FormDescription, FormField, FormLabel, FormMessage, FormItem } from "./form";
 import { Calendar } from "@/components/ui/calendar";
 import {
     Popover,
@@ -149,8 +149,8 @@ export const CheckboxField = <TFieldValues extends FieldValues = FieldValues,>({
 };
 export const InputField = <TFieldValues extends FieldValues = FieldValues,>({
     control, name, label, placeholder, dataTestId, type = "text",
-    disabled = false, mask, maxLength, showBlankSpace = true }:
-    { control: Control<TFieldValues>; name: FieldPath<TFieldValues>; label: string | ReactNode; placeholder?: string; dataTestId?: string; type?: string; disabled?: boolean; mask?: string; maxLength?: number; showBlankSpace?: boolean; [key: string]: unknown }) => {
+    disabled = false, mask, maxLength, showBlankSpace = true, description }:
+    { control: Control<TFieldValues>; name: FieldPath<TFieldValues>; label: string | ReactNode; placeholder?: string; dataTestId?: string; type?: string; disabled?: boolean; mask?: string; maxLength?: number; showBlankSpace?: boolean; description?: ReactNode; [key: string]: unknown }) => {
     return (
         <FormField
             control={control}
@@ -178,6 +178,9 @@ export const InputField = <TFieldValues extends FieldValues = FieldValues,>({
                             className={cn(fieldState?.error && "border-destructive!")}
                         />
                     </FormControl>
+                    {description ? (
+                        <FormDescription className="text-xs text-[#42474A]">{description}</FormDescription>
+                    ) : null}
                     <FormMessage showBlankSpace={showBlankSpace} />
                 </FormItem>
             )}
@@ -370,6 +373,12 @@ export const DateField = <TFieldValues extends FieldValues = FieldValues,>({ con
     );
 };
 
+const formatarPeriodo = (periodo?: { from?: Date; to?: Date }) => {
+    if (!periodo?.from) return null;
+    const inicio = format(periodo.from, "dd/MM/yyyy");
+    return periodo.to ? `${inicio} - ${format(periodo.to, "dd/MM/yyyy")}` : inicio;
+};
+
 export const DateRangeField = <TFieldValues extends FieldValues = FieldValues,>({ control, name, label, placeholder, showBlankSpace = true }: PropsField<TFieldValues>) => {
     return (
         <FormField
@@ -392,16 +401,7 @@ export const DateRangeField = <TFieldValues extends FieldValues = FieldValues,>(
                                         !field.value?.from && "text-muted-foreground",
                                     )}
                                 >
-                                    {field.value?.from ? (
-                                        field.value.to ? (
-                                            <>
-                                                {format(field.value.from, "dd/MM/yyyy")} -{" "}
-                                                {format(field.value.to, "dd/MM/yyyy")}
-                                            </>
-                                        ) : (
-                                            format(field.value.from, "dd/MM/yyyy")
-                                        )
-                                    ) : (
+                                    {formatarPeriodo(field.value) ?? (
                                         <span>{placeholder ?? "Selecione um período"}</span>
                                     )}
                                     <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />

@@ -126,6 +126,7 @@ vi.mock("./form", () => ({
     <label className={className}>{children}</label>
   ),
   FormMessage: () => <span data-testid="form-message" />,
+  FormDescription: ({ children }: { children: ReactNode }) => <p data-testid="form-description">{children}</p>,
 }));
 
 vi.mock("@/components/ui/calendar", () => ({
@@ -272,6 +273,24 @@ describe("FieldsForm", () => {
 
     fireEvent.change(input, { target: { value: "novo valor" } });
     expect(fieldStateByName.descricao.onChange).toHaveBeenCalledWith("novo valor");
+  });
+
+  it("mostra o texto de ajuda do InputField só quando informado", () => {
+    const { rerender } = render(
+      <InputField register={registerMock as never} control={controlMock as never} name="ajuda" label="Ajuda" />,
+    );
+    expect(screen.queryByTestId("form-description")).not.toBeInTheDocument();
+
+    rerender(
+      <InputField
+        register={registerMock as never}
+        control={controlMock as never}
+        name="ajuda"
+        label="Ajuda"
+        description="Texto de apoio"
+      />,
+    );
+    expect(screen.getByTestId("form-description")).toHaveTextContent("Texto de apoio");
   });
 
   it("renderiza SelectField, lista opções e propaga seleção", () => {

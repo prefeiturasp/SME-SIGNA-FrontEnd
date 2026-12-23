@@ -220,6 +220,30 @@ describe("DesignacaoContext", () => {
     );
   });
 
+  it("restaura os dados salvos no localStorage ao montar o provider", async () => {
+    localStorage.setItem("designacao-form-data", JSON.stringify(mockFormData));
 
+    render(
+      <DesignacaoProvider>
+        <TestComponent />
+      </DesignacaoProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("form-data")).toHaveTextContent(JSON.stringify(mockFormData));
+    });
+  });
+
+  it("descarta dados inválidos salvos no localStorage", () => {
+    localStorage.setItem("designacao-form-data", "{json-invalido");
+
+    render(
+      <DesignacaoProvider>
+        <TestComponent />
+      </DesignacaoProvider>
+    );
+
+    expect(localStorage.getItem("designacao-form-data")).toBeNull();
+    expect(screen.getByTestId("form-data")).toHaveTextContent(/^null$/);
+  });
 });
-

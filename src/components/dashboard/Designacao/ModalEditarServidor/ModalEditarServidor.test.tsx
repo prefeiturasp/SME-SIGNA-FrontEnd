@@ -243,4 +243,10 @@ describe("ModalEditarServidor", () => {
     });
     expect(screen.queryByText(/expected string, received null/i)).not.toBeInTheDocument();
   });
+
+  it("exibe local de serviço quando showLocalDeServico é true", () => {
+    renderModal({ showLocalDeServico: true });
+
+    expect(screen.getByPlaceholderText(/local de serviço/i)).toBeInTheDocument();
+  });
 });
