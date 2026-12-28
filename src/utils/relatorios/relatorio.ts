@@ -66,11 +66,11 @@ export const FILTROS_RELATORIO_PADRAO: RelatorioFiltrosForm = {
 };
 
 /**
- * Com "Aguardando publicação" selecionado o período fica desabilitado:
- * esses registros ainda não têm data de publicação.
+ * O período só fica habilitado com apenas "Publicado" em "Situação do DOC":
+ * vazio, "Aguardando publicação" ou as duas opções o desabilitam.
  */
 export const periodoDesabilitado = (statusPublicacao: string[] | undefined) =>
-  (statusPublicacao ?? []).includes(StatusAtosAdministrativos.NAO_PUBLICADO);
+  !(statusPublicacao?.length === 1 && statusPublicacao[0] === StatusAtosAdministrativos.PUBLICADO);
 
 /** Há ao menos um filtro preenchido (o tipo de consulta não conta). */
 export const possuiFiltros = (values: Partial<RelatorioFiltrosForm>) =>

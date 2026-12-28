@@ -25,17 +25,17 @@ describe("gerarAnosPortaria", () => {
 });
 
 describe("periodoDesabilitado", () => {
-  it("desabilita quando 'Aguardando publicação' está selecionado", () => {
+  it("habilita só com apenas 'Publicado' selecionado", () => {
+    expect(periodoDesabilitado([StatusAtosAdministrativos.PUBLICADO])).toBe(false);
+  });
+
+  it("desabilita sem situação, com 'Aguardando publicação' ou com as duas", () => {
+    expect(periodoDesabilitado([])).toBe(true);
+    expect(periodoDesabilitado(undefined)).toBe(true);
     expect(periodoDesabilitado([StatusAtosAdministrativos.NAO_PUBLICADO])).toBe(true);
     expect(
       periodoDesabilitado([StatusAtosAdministrativos.PUBLICADO, StatusAtosAdministrativos.NAO_PUBLICADO])
     ).toBe(true);
-  });
-
-  it("mantém habilitado nos demais casos", () => {
-    expect(periodoDesabilitado([StatusAtosAdministrativos.PUBLICADO])).toBe(false);
-    expect(periodoDesabilitado([])).toBe(false);
-    expect(periodoDesabilitado(undefined)).toBe(false);
   });
 });
 
@@ -102,14 +102,24 @@ describe("montarParamsRelatorio", () => {
     expect(montarParamsRelatorio(filtros)).toEqual({});
   });
 
-  it("descarta o período quando 'Aguardando publicação' está selecionado", () => {
-    const params = montarParamsRelatorio({
-      ...FILTROS_RELATORIO_PADRAO,
-      status_publicacao: [StatusAtosAdministrativos.NAO_PUBLICADO],
-      periodo: { from: new Date(2026, 0, 5) },
-    });
+  it("descarta o período quando a situação não é apenas 'Publicado'", () => {
+    const periodo = { from: new Date(2026, 0, 5) };
 
-    expect(params).toEqual({ situacao_doc: "NAO_PUBLICADO" });
+    expect(
+      montarParamsRelatorio({
+        ...FILTROS_RELATORIO_PADRAO,
+        status_publicacao: [StatusAtosAdministrativos.NAO_PUBLICADO],
+        periodo,
+      })
+    ).toEqual({ situacao_doc: "NAO_PUBLICADO" });
+    expect(
+      montarParamsRelatorio({
+        ...FILTROS_RELATORIO_PADRAO,
+        status_publicacao: [StatusAtosAdministrativos.PUBLICADO, StatusAtosAdministrativos.NAO_PUBLICADO],
+        periodo,
+      })
+    ).toEqual({ situacao_doc: "PUBLICADO,NAO_PUBLICADO" });
+    expect(montarParamsRelatorio({ ...FILTROS_RELATORIO_PADRAO, periodo })).toEqual({});
   });
 });
 
