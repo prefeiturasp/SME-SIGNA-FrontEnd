@@ -17,6 +17,8 @@ export interface MultiSelectCheckboxOption {
   value: string;
   /** Texto de apoio exibido abaixo do rótulo na lista. */
   description?: string;
+  /** Texto curto da etiqueta da opção selecionada (padrão: o rótulo). */
+  tagLabel?: string;
   disabled?: boolean;
 }
 
@@ -151,10 +153,10 @@ export function MultiSelectCheckbox({
                   key={opt.value}
                   className="inline-flex shrink-0 items-center gap-1 rounded bg-[#F1F5F9] border border-[#DADADA] px-2 py-0.5 text-xs text-[#313131] whitespace-nowrap"
                 >
-                  {opt.label}
+                  {opt.tagLabel ?? opt.label}
                   <button
                     type="button"
-                    aria-label={`Remover ${opt.label}`}
+                    aria-label={`Remover ${opt.tagLabel ?? opt.label}`}
                     disabled={disabled}
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => remover(opt.value, e)}

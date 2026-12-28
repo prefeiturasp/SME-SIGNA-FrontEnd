@@ -2,9 +2,8 @@ import { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { getUEs } from "@/actions/unidades";
 import { getImpedimentosAction } from "@/actions/tipos-impedimentos";
-import { fetchTitulosProvimentoAction } from "@/actions/relatorios";
+import { fetchCargosRelatorioAction, fetchTitulosProvimentoAction } from "@/actions/relatorios";
 import { useFetchDREs } from "@/hooks/useUnidades";
-import { useFetchCargos } from "@/hooks/useCargos";
 import { useBuscarTiposUnidadeEducacional } from "@/hooks/useBuscarTiposUnidadeEducacional";
 import { OpcaoRelatorio } from "@/types/relatorio";
 
@@ -13,6 +12,7 @@ type UE = { codigoEscola: string; nomeEscola: string; siglaTipoEscola: string };
 
 export const CHAVE_IMPEDIMENTOS_RELATORIO = "relatorio-tipos-impedimento";
 export const CHAVE_TITULOS_PROVIMENTO = "relatorio-titulos-provimento";
+export const CHAVE_CARGOS_RELATORIO = "relatorio-cargos";
 
 const CINCO_MINUTOS = 5 * 60 * 1000;
 
@@ -41,9 +41,21 @@ const combinarUes = (resultados: { data?: unknown; isLoading: boolean }[]) => {
  * buscadas para cada DRE selecionada e exibidas juntas.
  */
 export function useOpcoesFiltroRelatorio(codigosDre: string[]) {
-  const dres = useFetchDREs();
+  // Só as DREs atuais, usadas na designação.
+  const dres = useFetchDREs("designacao");
   const tiposUnidade = useBuscarTiposUnidadeEducacional();
-  const cargos = useFetchCargos();
+
+  // Endpoint próprio do relatório: traz também os cargos inativos.
+  const cargos = useQuery({
+    queryKey: [CHAVE_CARGOS_RELATORIO],
+    queryFn: async () => {
+      const response = await fetchCargosRelatorioAction();
+      if (!response.success) throw new Error(response.error);
+      return response.data;
+    },
+    staleTime: CINCO_MINUTOS,
+    refetchOnWindowFocus: false,
+  });
 
   const impedimentos = useQuery({
     queryKey: [CHAVE_IMPEDIMENTOS_RELATORIO],
@@ -85,6 +97,7 @@ export function useOpcoesFiltroRelatorio(codigosDre: string[]) {
       ((dres.data ?? []) as DRE[]).map((dre) => ({
         value: dre.codigoDRE,
         label: `${dre.siglaDRE} - ${dre.nomeDRE}`,
+        tagLabel: dre.siglaDRE,
       })),
     [dres.data]
   );
@@ -97,7 +110,12 @@ export function useOpcoesFiltroRelatorio(codigosDre: string[]) {
   const opcoesCargo = useMemo<OpcaoRelatorio[]>(
     () =>
       (cargos.data ?? [])
-        .map((cargo) => ({ value: String(cargo.codigoCargo), label: cargo.nomeCargo }))
+        .map((cargo) => ({
+          value: String(cargo.codigoCargo),
+          label: cargo.nomeCargo,
+          // Inativos aparecem na lista, mas não podem ser marcados.
+          ...(!cargo.ativo && { disabled: true }),
+        }))
         .sort(ordenarPorLabel),
     [cargos.data]
   );

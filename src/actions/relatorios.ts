@@ -2,6 +2,7 @@
 
 import { fetchWithClient } from "@/actions/http";
 import {
+  CargoRelatorio,
   OpcaoRelatorio,
   RelatorioFiltrosParams,
   RelatorioRegistro,
@@ -18,6 +19,15 @@ export async function fetchRelatorioAction(
     endpointRelatorio(tipo),
     filtros,
     "Erro ao gerar o relatório"
+  );
+}
+
+/** Opções do filtro "Cargo": cargos usados em designações, ativos e inativos. */
+export async function fetchCargosRelatorioAction() {
+  return fetchWithClient<CargoRelatorio[]>(
+    ENDPOINTS_RELATORIO.cargos,
+    {},
+    "Erro ao buscar os cargos"
   );
 }
 

@@ -5,14 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CHAVE_TITULOS_PROVIMENTO, useOpcoesFiltroRelatorio } from "./useOpcoesFiltroRelatorio";
 import { getDREs, getUEs } from "@/actions/unidades";
 import { getImpedimentosAction } from "@/actions/tipos-impedimentos";
-import { fetchTitulosProvimentoAction } from "@/actions/relatorios";
+import { fetchCargosRelatorioAction, fetchTitulosProvimentoAction } from "@/actions/relatorios";
 import { fetchTiposUnidadeEducacionalAction } from "@/actions/cargos-base";
-import { getCargos } from "@/actions/cargos";
 
 vi.mock("@/actions/unidades", () => ({ getDREs: vi.fn(), getUEs: vi.fn() }));
 vi.mock("@/actions/tipos-impedimentos", () => ({ getImpedimentosAction: vi.fn() }));
-vi.mock("@/actions/relatorios", () => ({ fetchTitulosProvimentoAction: vi.fn() }));
-vi.mock("@/actions/cargos", () => ({ getCargos: vi.fn() }));
+vi.mock("@/actions/relatorios", () => ({
+  fetchCargosRelatorioAction: vi.fn(),
+  fetchTitulosProvimentoAction: vi.fn(),
+}));
 vi.mock("@/actions/cargos-base", () => ({ fetchTiposUnidadeEducacionalAction: vi.fn() }));
 
 const criarWrapper = (queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => {
@@ -30,10 +31,14 @@ describe("useOpcoesFiltroRelatorio", () => {
       success: true,
       data: [{ codigo: "CEI DIRET", descricao: "CEI DIRET" }],
     });
-    vi.mocked(getCargos).mockResolvedValue([
-      { codigoCargo: 3360, nomeCargo: "Diretor de Escola" },
-      { codigoCargo: 3085, nomeCargo: "Assistente de Diretor de Escola" },
-    ]);
+    vi.mocked(fetchCargosRelatorioAction).mockResolvedValue({
+      success: true,
+      data: [
+        { codigoCargo: 3360, nomeCargo: "Diretor de Escola", ativo: true },
+        { codigoCargo: 4000, nomeCargo: "Coordenador de CEU", ativo: false },
+        { codigoCargo: 3085, nomeCargo: "Assistente de Diretor de Escola", ativo: true },
+      ],
+    });
     vi.mocked(getImpedimentosAction).mockResolvedValue({ success: true, data: [{ value: 3, label: "Férias" }] });
     vi.mocked(fetchTitulosProvimentoAction).mockResolvedValue({
       success: true,
@@ -54,12 +59,16 @@ describe("useOpcoesFiltroRelatorio", () => {
 
     await waitFor(() => expect(result.current.opcoesImpedimento).toHaveLength(1));
 
-    expect(result.current.opcoesDre).toEqual([{ value: "108100", label: "DRE - BT - Butantã" }]);
+    expect(getDREs).toHaveBeenCalledWith("designacao");
+    expect(result.current.opcoesDre).toEqual([
+      { value: "108100", label: "DRE - BT - Butantã", tagLabel: "DRE - BT" },
+    ]);
     expect(result.current.opcoesTipoUnidade).toEqual([{ value: "CEI DIRET", label: "CEI DIRET" }]);
     expect(result.current.opcoesImpedimento).toEqual([{ value: "3", label: "Férias" }]);
     await waitFor(() => expect(result.current.carregando.cargo).toBe(false));
     expect(result.current.opcoesCargo).toEqual([
       { value: "3085", label: "Assistente de Diretor de Escola" },
+      { value: "4000", label: "Coordenador de CEU", disabled: true },
       { value: "3360", label: "Diretor de Escola" },
     ]);
     expect(result.current.opcoesUe).toEqual([]);

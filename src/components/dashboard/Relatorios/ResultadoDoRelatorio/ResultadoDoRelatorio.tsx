@@ -149,14 +149,11 @@ const ResultadoDoRelatorio: React.FC<Props> = ({
         </div>
 
         <div className="flex gap-2">
-          {/* Desabilitado até o backend ter o endpoint de exportação
-              (/designacao/relatorios/exportar/). Ao liberar, voltar para
-              `disabled={!possuiRegistros || exportando}`. */}
           <Button
             type="button"
             variant="outline"
             className="gap-2"
-            disabled
+            disabled={!possuiRegistros || exportando}
             onClick={onExportar}
             data-testid="btn-exportar-excel"
           >

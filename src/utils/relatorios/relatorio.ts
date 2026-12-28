@@ -12,8 +12,9 @@ import {
 export const ENDPOINTS_RELATORIO = {
   designacoes: "/designacao/relatorios/designacoes/",
   cessacoes: "/designacao/relatorios/cessacoes/",
-  // Ainda não existem no backend.
   exportar: "/designacao/relatorios/exportar/",
+  cargos: "/designacao/relatorios/cargos/",
+  // Ainda não existe no backend.
   titulos: "/designacao/relatorios/titulos-provimento/",
 } as const;
 

@@ -116,13 +116,13 @@ describe("ResultadoDoRelatorio", () => {
     expect(screen.getByTestId("btn-configurar-exibicao")).toBeDisabled();
   });
 
-  it("mantém a exportação desabilitada mesmo com registros, até o backend ter o endpoint", () => {
+  it("habilita a exportação com registros e chama onExportar ao clicar", () => {
     const { onExportar } = renderResultado({ data: [registro] });
 
     const botao = screen.getByTestId("btn-exportar-excel");
-    expect(botao).toBeDisabled();
+    expect(botao).toBeEnabled();
     fireEvent.click(botao);
-    expect(onExportar).not.toHaveBeenCalled();
+    expect(onExportar).toHaveBeenCalledTimes(1);
   });
 
   it("marca uma coluna em Configurar exibição", async () => {

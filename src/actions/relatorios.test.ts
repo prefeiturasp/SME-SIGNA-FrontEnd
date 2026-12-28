@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchRelatorioAction, fetchTitulosProvimentoAction } from "./relatorios";
+import {
+  fetchCargosRelatorioAction,
+  fetchRelatorioAction,
+  fetchTitulosProvimentoAction,
+} from "./relatorios";
 import { fetchWithClient } from "./http";
 
 vi.mock("./http", () => ({
@@ -22,6 +26,23 @@ describe("actions de relatórios", () => {
     const result = await fetchRelatorioAction(tipo, filtros);
 
     expect(fetchWithClient).toHaveBeenCalledWith(endpoint, filtros, "Erro ao gerar o relatório");
+    expect(result).toBe(response);
+  });
+
+  it("fetchCargosRelatorioAction busca os cargos do relatório", async () => {
+    const response = {
+      success: true as const,
+      data: [{ codigoCargo: 3360, nomeCargo: "Diretor de Escola", ativo: true }],
+    };
+    vi.mocked(fetchWithClient).mockResolvedValueOnce(response);
+
+    const result = await fetchCargosRelatorioAction();
+
+    expect(fetchWithClient).toHaveBeenCalledWith(
+      "/designacao/relatorios/cargos/",
+      {},
+      "Erro ao buscar os cargos"
+    );
     expect(result).toBe(response);
   });
 
