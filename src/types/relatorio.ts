@@ -2,11 +2,20 @@ import { StatusAtosAdministrativos } from "@/types/designacao";
 
 export type TipoConsultaRelatorio = "DESIGNACAO" | "CESSACAO";
 
+/** Cargo do filtro "Cargo": os inativos aparecem desabilitados. */
+export interface CargoRelatorio {
+  codigoCargo: number;
+  nomeCargo: string;
+  ativo: boolean;
+}
+
 export interface OpcaoRelatorio {
   value: string;
   label: string;
   /** Texto de apoio exibido abaixo do rótulo na lista. */
   description?: string;
+  /** Texto curto da etiqueta quando a opção está selecionada. */
+  tagLabel?: string;
   disabled?: boolean;
 }
 

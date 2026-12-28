@@ -133,13 +133,16 @@ describe("FiltroDeRelatorios", () => {
     expect(formRef.getValues("cessacao_por_remocao")).toEqual(["NAO_MARCADOS"]);
   });
 
-  it("desabilita e limpa o período com 'Aguardando publicação'", async () => {
+  it.each([
+    ["'Aguardando publicação'", [StatusAtosAdministrativos.NAO_PUBLICADO]],
+    ["as duas situações", [StatusAtosAdministrativos.PUBLICADO, StatusAtosAdministrativos.NAO_PUBLICADO]],
+  ])("desabilita e limpa o período com %s", async (_, status_publicacao) => {
     render(
       <Wrapper
         defaultValues={{
           ...FILTROS_RELATORIO_PADRAO,
           periodo: { from: new Date(2026, 0, 1) },
-          status_publicacao: [StatusAtosAdministrativos.NAO_PUBLICADO],
+          status_publicacao,
         }}
       />
     );
@@ -147,6 +150,24 @@ describe("FiltroDeRelatorios", () => {
     await waitFor(() => expect(formRef.getValues("periodo")).toBeNull());
     const inputs = document.querySelectorAll<HTMLInputElement>(".ant-picker input");
     inputs.forEach((input) => expect(input).toBeDisabled());
+  });
+
+  it("mantém o período desabilitado sem situação do DOC", () => {
+    render(<Wrapper />);
+
+    const inputs = document.querySelectorAll<HTMLInputElement>(".ant-picker input");
+    inputs.forEach((input) => expect(input).toBeDisabled());
+  });
+
+  it("habilita o período com apenas 'Publicado'", () => {
+    render(
+      <Wrapper
+        defaultValues={{ ...FILTROS_RELATORIO_PADRAO, status_publicacao: [StatusAtosAdministrativos.PUBLICADO] }}
+      />
+    );
+
+    const inputs = document.querySelectorAll<HTMLInputElement>(".ant-picker input");
+    inputs.forEach((input) => expect(input).toBeEnabled());
   });
 
   it("remove unidades que não pertencem às DREs selecionadas", async () => {
@@ -178,7 +199,15 @@ describe("FiltroDeRelatorios", () => {
   });
 
   it("preenche o período ao escolher as datas e limpa ao apagar", async () => {
-    render(<Wrapper defaultValues={{ ...FILTROS_RELATORIO_PADRAO, periodo: { from: new Date(2026, 0, 10) } }} />);
+    render(
+      <Wrapper
+        defaultValues={{
+          ...FILTROS_RELATORIO_PADRAO,
+          status_publicacao: [StatusAtosAdministrativos.PUBLICADO],
+          periodo: { from: new Date(2026, 0, 10) },
+        }}
+      />
+    );
 
     const [inicio] = document.querySelectorAll<HTMLInputElement>(".ant-picker input");
     expect(inicio).toHaveValue("10/01/2026");

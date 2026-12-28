@@ -140,18 +140,21 @@ describe("useRelatorios", () => {
     expect(result.current.resultado).toBeNull();
   });
 
-  it("voltar para designação limpa o filtro de cessação por remoção", () => {
+  it("trocar o tipo de consulta limpa os filtros", () => {
     const { result } = renderHook(() => useRelatorios());
 
     act(() => {
       result.current.handleTrocarTipo("CESSACAO");
       result.current.filterForm.setValue("cessacao_por_remocao", ["MARCADOS"]);
       result.current.filterForm.setValue("nome_titular", "Ana");
+      result.current.filterForm.setValue("periodo", { from: new Date(2026, 0, 1) });
     });
     act(() => result.current.handleTrocarTipo("DESIGNACAO"));
 
-    expect(result.current.filterForm.getValues("cessacao_por_remocao")).toEqual([]);
-    expect(result.current.filterForm.getValues("nome_titular")).toBe("Ana");
+    expect(result.current.filterForm.getValues()).toEqual({
+      ...FILTROS_RELATORIO_PADRAO,
+      tipo: "DESIGNACAO",
+    });
   });
 
   it("trocar o tipo de consulta descarta o resultado", async () => {
