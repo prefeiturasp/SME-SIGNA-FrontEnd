@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import type { ReactNode } from "react";
 import EditarRemetente from "./page";
 import { useEditarRemetente } from "@/hooks/useEditarRemetente";
+import type { Remetente } from "@/types/gestao";
 
 const { pushMock, searchParamsGet, pageHeaderSpy } = vi.hoisted(() => ({
   pushMock: vi.fn(),
@@ -54,11 +55,17 @@ vi.mock("@/components/ui/FullPageLoader", () => ({
 
 const onSubmitForm = vi.fn();
 
-const Pagina = ({ isLoadingRemetente = false, isPending = false }) => {
+const REMETENTE = { id: 1, cargo: "Chefe de Gabinete" } as Remetente;
+
+const Pagina = ({
+  isLoadingRemetente = false,
+  isPending = false,
+  semRemetente = false,
+}) => {
   const form = useForm({ defaultValues: { cargo: "Chefe de Gabinete" } });
   vi.mocked(useEditarRemetente).mockReturnValue({
     form: form as never,
-    remetente: undefined,
+    remetente: semRemetente ? undefined : REMETENTE,
     onSubmitForm,
     isLoadingRemetente,
     isPending,
@@ -159,12 +166,22 @@ describe("EditarRemetente", () => {
 
   it("bloqueia Salvar com id inválido", async () => {
     searchParamsGet.mockReturnValue("abc");
-    render(<Pagina />);
+    render(<Pagina semRemetente />);
 
     expect(useEditarRemetente).toHaveBeenCalledWith(null);
     await act(async () => {
       fireEvent.change(screen.getByTestId("input-cargo"), { target: { value: "X" } });
     });
+    expect(screen.getByTestId("btn-salvar-remetente")).toBeDisabled();
+  });
+
+  it("bloqueia Salvar quando o remetente não carregou", async () => {
+    render(<Pagina semRemetente />);
+
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("input-cargo"), { target: { value: "Outro cargo" } });
+    });
+
     expect(screen.getByTestId("btn-salvar-remetente")).toBeDisabled();
   });
 });

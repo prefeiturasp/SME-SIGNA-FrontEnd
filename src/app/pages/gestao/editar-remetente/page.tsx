@@ -18,7 +18,7 @@ export default function EditarRemetente() {
   const searchParams = useSearchParams();
   const id = parseIdRemetente(searchParams.get("id"));
 
-  const { form, onSubmitForm, isLoadingRemetente, isPending } =
+  const { form, remetente, onSubmitForm, isLoadingRemetente, isPending } =
     useEditarRemetente(id);
   const { isDirty } = form.formState;
 
@@ -67,7 +67,11 @@ export default function EditarRemetente() {
                 type="submit"
                 variant="destructive"
                 data-testid="btn-salvar-remetente"
-                disabled={!id || !isDirty || isPending || isLoadingRemetente}
+                // Sem o remetente carregado (id inválido ou falha na busca),
+                // o formulário tem só os valores padrão em branco.
+                disabled={
+                  !remetente || !isDirty || isPending || isLoadingRemetente
+                }
               >
                 Salvar
               </Button>
