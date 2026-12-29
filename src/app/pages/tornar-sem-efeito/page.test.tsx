@@ -14,6 +14,18 @@ const getDadosIndicadoMock = vi.fn((value?: unknown) => ({ origem: "indicado", v
 const formCardPropsMock = vi.fn();
 const formatarDataMock = vi.fn((value?: string) => `data-${value}`);
 const gerarHtmlPortariaMock = vi.fn((texto: string) => `HTML:${texto}`);
+const { useFormSpy } = vi.hoisted(() => ({ useFormSpy: vi.fn() }));
+
+vi.mock("react-hook-form", async () => {
+  const actual = await vi.importActual<typeof import("react-hook-form")>("react-hook-form");
+  return {
+    ...actual,
+    useForm: (options?: Parameters<typeof actual.useForm>[0]) => {
+      useFormSpy(options);
+      return actual.useForm(options);
+    },
+  };
+});
 
 type FormValues = {
   apostila_insubsistencia: {
@@ -179,6 +191,23 @@ describe("AnularApostilaPage", () => {
     expect(fetchByIdMock).toHaveBeenCalledWith(0);
     expect(screen.getByTestId("loading")).toBeInTheDocument();
     expect(screen.queryByTestId("form-card")).not.toBeInTheDocument();
+  });
+
+  it("inicia o formulário sem preencher doc com a data atual", () => {
+    render(<AnularApostilaPage />);
+
+    const options = useFormSpy.mock.calls[0]?.[0] as {
+      defaultValues?: { apostila_insubsistencia?: Record<string, unknown> };
+    };
+    const defaults = options.defaultValues?.apostila_insubsistencia ?? {};
+
+    expect(defaults).toEqual({
+      portaria: "",
+      ano: "",
+      numero_sei: "",
+      observacao: "",
+    });
+    expect(defaults).not.toHaveProperty("doc");
   });
 
   it("renderiza dados da designação e passa props esperadas para o form card", () => {

@@ -18,7 +18,7 @@ const formSchemaAnularApostilaTornarSemEfeito = z.object({
       ),
     ano: z.string().min(1, "Campo obrigatório"),
     numero_sei: z.string().min(1, "Campo obrigatório"),
-    doc: z.date(),
+    doc: z.date().optional(),
     observacao: z.string().optional(),
     texto_para_apostila: z.string().optional(),
   }),
