@@ -36,6 +36,7 @@ export class ErroEditarRemetente extends Error {
 
 export const defaultValuesRemetente: FormSchemaRemetenteData = {
   periodo: null,
+  motivo: null,
   nome_assinante: "",
   cargo: "",
   orgao: "",
@@ -48,11 +49,15 @@ export const defaultValuesRemetente: FormSchemaRemetenteData = {
   rodape_oficios: "",
 };
 
-/** Dados atuais do remetente; o período começa vazio (tempo indeterminado). */
+/**
+ * Dados atuais do remetente; o período e o motivo começam vazios (tempo
+ * indeterminado).
+ */
 export const remetenteParaFormulario = (
   remetente: Remetente
 ): FormSchemaRemetenteData => ({
   periodo: null,
+  motivo: null,
   nome_assinante: remetente.nome_assinante ?? "",
   cargo: remetente.cargo ?? "",
   orgao: remetente.orgao ?? "",
@@ -70,11 +75,13 @@ const paraDataApi = (data?: Date) =>
 
 export const formularioParaPayload = ({
   periodo,
+  motivo,
   ...campos
 }: FormSchemaRemetenteData): EditarRemetentePayload => ({
   ...campos,
   data_inicio: paraDataApi(periodo?.from),
   data_fim: paraDataApi(periodo?.to),
+  motivo: motivo ? Number(motivo) : null,
 });
 
 /** Converte um `id` da query string em número válido ou `null`. */

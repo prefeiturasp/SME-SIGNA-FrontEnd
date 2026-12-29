@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Clock } from "lucide-react";
 import { FormProvider } from "react-hook-form";
@@ -7,6 +8,7 @@ import PageHeader from "@/components/dashboard/PageHeader/PageHeader";
 import { Button } from "@/components/ui/button";
 import FullPageLoader from "@/components/ui/FullPageLoader";
 import FormRemetente from "@/components/dashboard/Gestao/FormRemetente/FormRemetente";
+import HistoricoRemetente from "@/components/dashboard/Gestao/HistoricoRemetente/HistoricoRemetente";
 import {
   parseIdRemetente,
   URL_LISTAGEM_REMETENTES,
@@ -21,6 +23,7 @@ export default function EditarRemetente() {
   const { form, remetente, onSubmitForm, isLoadingRemetente, isPending } =
     useEditarRemetente(id);
   const { isDirty } = form.formState;
+  const [historicoAberto, setHistoricoAberto] = useState(false);
 
   return (
     <FormProvider {...form}>
@@ -40,13 +43,14 @@ export default function EditarRemetente() {
           ]}
           createButton={
             <>
-              {/* O histórico do remetente é detalhado em história própria. */}
               <Button
                 size="lg"
                 type="button"
                 variant="destructive"
                 className="gap-2"
                 data-testid="btn-historico-remetente"
+                disabled={!id}
+                onClick={() => setHistoricoAberto(true)}
               >
                 <Clock className="w-4 h-4" />
                 <span className="font-bold">Histórico do remetente</span>
@@ -81,6 +85,12 @@ export default function EditarRemetente() {
 
         <FormRemetente />
       </form>
+
+      <HistoricoRemetente
+        remetenteId={id}
+        open={historicoAberto}
+        onOpenChange={setHistoricoAberto}
+      />
     </FormProvider>
   );
 }
