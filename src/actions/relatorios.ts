@@ -1,6 +1,6 @@
 "use server";
 
-import { fetchWithClient } from "@/actions/http";
+import { fetchWithClient, postWithClient } from "@/actions/http";
 import {
   CargoRelatorio,
   OpcaoRelatorio,
@@ -10,12 +10,15 @@ import {
 } from "@/types/relatorio";
 import { ENDPOINTS_RELATORIO, endpointRelatorio } from "@/utils/relatorios/relatorio";
 
-/** Registros do relatório de designações ou de cessações conforme os filtros. */
+/**
+ * Registros do relatório de designações ou de cessações conforme os filtros.
+ * Vai por POST: com muitas DREs/unidades os filtros não cabem na URL (414).
+ */
 export async function fetchRelatorioAction(
   tipo: TipoConsultaRelatorio,
   filtros: RelatorioFiltrosParams
 ) {
-  return fetchWithClient<RelatorioRegistro[]>(
+  return postWithClient<RelatorioRegistro[]>(
     endpointRelatorio(tipo),
     filtros,
     "Erro ao gerar o relatório"

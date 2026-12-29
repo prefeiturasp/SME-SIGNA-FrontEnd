@@ -29,3 +29,27 @@ export const fetchWithClient = async <T>(
     return { success: false, error: message };
   }
 };
+
+/**
+ * Como `fetchWithClient`, mas envia os filtros no corpo de um POST.
+ * Para consultas cujos filtros podem não caber na URL (ex.: muitas unidades).
+ */
+export const postWithClient = async <T>(
+  url: string,
+  filtros: object,
+  errorMessage: string
+): Promise<{ success: true; data: T } | { success: false; error: string }> => {
+  const apiClient = await getApiClient();
+
+  if (!apiClient) {
+    return { success: false, error: "Usuário não autenticado" };
+  }
+
+  try {
+    const { data } = await apiClient.post<T>(url, sanitizeParams(filtros));
+    return { success: true, data };
+  } catch (err) {
+    const message = handleApiError(err, errorMessage);
+    return { success: false, error: message };
+  }
+};
