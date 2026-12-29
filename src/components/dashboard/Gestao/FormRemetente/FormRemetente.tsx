@@ -47,6 +47,13 @@ const TextareaField: React.FC<TextareaFieldProps> = ({ control, name, label }) =
   />
 );
 
+/** Texto do select de motivo conforme o período e a carga da lista. */
+const placeholderDoMotivo = (periodoCompleto: boolean, erroAoCarregar: boolean) => {
+  if (erroAoCarregar && periodoCompleto) return 'Não foi possível carregar os motivos';
+  if (periodoCompleto) return 'Selecione o motivo';
+  return 'Selecione o período primeiro';
+};
+
 /**
  * Motivo do período (mesma lista de impedimentos da designação). Só pode
  * ser escolhido com o período completo e é limpo quando o período é
@@ -66,11 +73,7 @@ const MotivoField: React.FC = () => {
     }
   }, [periodoVazio, getValues, setValue]);
 
-  const placeholder = !periodoCompleto
-    ? 'Selecione o período primeiro'
-    : isError
-      ? 'Não foi possível carregar os motivos'
-      : 'Selecione o motivo';
+  const placeholder = placeholderDoMotivo(periodoCompleto, isError);
 
   return (
     <FormField
