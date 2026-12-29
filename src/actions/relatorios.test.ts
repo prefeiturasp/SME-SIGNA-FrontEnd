@@ -4,10 +4,11 @@ import {
   fetchRelatorioAction,
   fetchTitulosProvimentoAction,
 } from "./relatorios";
-import { fetchWithClient } from "./http";
+import { fetchWithClient, postWithClient } from "./http";
 
 vi.mock("./http", () => ({
   fetchWithClient: vi.fn(),
+  postWithClient: vi.fn(),
 }));
 
 describe("actions de relatórios", () => {
@@ -18,14 +19,15 @@ describe("actions de relatórios", () => {
   it.each([
     ["DESIGNACAO", "/designacao/relatorios/designacoes/"],
     ["CESSACAO", "/designacao/relatorios/cessacoes/"],
-  ] as const)("fetchRelatorioAction (%s) chama %s com os filtros", async (tipo, endpoint) => {
+  ] as const)("fetchRelatorioAction (%s) envia os filtros por POST para %s", async (tipo, endpoint) => {
     const response = { success: true as const, data: [] };
-    vi.mocked(fetchWithClient).mockResolvedValueOnce(response);
+    vi.mocked(postWithClient).mockResolvedValueOnce(response);
 
     const filtros = { dre: "108100" };
     const result = await fetchRelatorioAction(tipo, filtros);
 
-    expect(fetchWithClient).toHaveBeenCalledWith(endpoint, filtros, "Erro ao gerar o relatório");
+    expect(postWithClient).toHaveBeenCalledWith(endpoint, filtros, "Erro ao gerar o relatório");
+    expect(fetchWithClient).not.toHaveBeenCalled();
     expect(result).toBe(response);
   });
 
