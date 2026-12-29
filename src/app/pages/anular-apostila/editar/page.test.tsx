@@ -92,6 +92,18 @@ describe("EditarAnularApostilaPage", () => {
     );
   });
 
+  it("entrega o doc undefined ao formulário quando a anulação não tem data", () => {
+    mockInsubsistencia = { ...createInsubsistencia(), doc: undefined };
+
+    render(<EditarAnularApostilaPage />);
+
+    expect(formPropsMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        valoresIniciais: expect.objectContaining({ doc: undefined }),
+      })
+    );
+  });
+
   it("não envia valores iniciais enquanto a anulação não carregou", () => {
     mockInsubsistencia = null;
     mockIsLoading = true;
@@ -167,18 +179,31 @@ describe("EditarAnularApostilaPage", () => {
 
 describe("gerarFormValuesAnularApostila", () => {
   it("usa fallbacks quando a anulação não tem dados preenchidos", () => {
-    const antes = new Date();
     const values = gerarFormValuesAnularApostila({} as InsubsistenciaRead);
 
-    expect(values).toEqual(
-      expect.objectContaining({
-        portaria: "",
-        ano: "",
-        numero_sei: "",
-        observacao: "",
-        texto_para_apostila: "",
-      })
-    );
-    expect(values.doc.getTime()).toBeGreaterThanOrEqual(antes.getTime());
+    expect(values).toEqual({
+      portaria: "",
+      ano: "",
+      numero_sei: "",
+      doc: undefined,
+      observacao: "",
+      texto_para_apostila: "",
+    });
+  });
+
+  it("deixa o doc undefined quando a data vem vazia", () => {
+    const values = gerarFormValuesAnularApostila({
+      doc: "",
+    } as unknown as InsubsistenciaRead);
+
+    expect(values.doc).toBeUndefined();
+  });
+
+  it("converte o doc para Date quando a data vem preenchida", () => {
+    const values = gerarFormValuesAnularApostila({
+      doc: "2026-05-10",
+    } as unknown as InsubsistenciaRead);
+
+    expect(values.doc).toEqual(new Date("2026/05/10"));
   });
 });
