@@ -140,4 +140,17 @@ describe("montarDadosTextoSeiAnularApostila", () => {
             expect(montar(designacao).CARGO_INDICADO).toBe("Professor de Educação Infantil - Categoria 3");
         });
     });
+
+    it("deixa PORTARIA, NUMERO_SEI, NUMERO_SEI_APOSTILADO e TEXTO_APOSTILA vazios quando não informados", () => {
+        const result = montarDadosTextoSeiAnularApostila(
+            designacaoBase,
+            { portaria: "42", ano_vigente: "2024", doc: "2024-06-10" },
+            { ...anulacaoBase, portaria: "", numero_sei: undefined, texto_para_apostila: undefined } as unknown as typeof anulacaoBase,
+            descricoesCargos
+        );
+        expect(result.PORTARIA).toBe("");
+        expect(result.NUMERO_SEI).toBe("");
+        expect(result.NUMERO_SEI_APOSTILADO).toBe("");
+        expect(result.TEXTO_APOSTILA).toBe("");
+    });
 });

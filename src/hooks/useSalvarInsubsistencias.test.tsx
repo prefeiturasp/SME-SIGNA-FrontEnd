@@ -242,4 +242,28 @@ describe("useSalvarInsubsistencias", () => {
     expect(consoleSpy).toHaveBeenCalledWith("Falha técnica");
     consoleSpy.mockRestore();
   });
+
+  it("envia modelo_portaria quando um modelo é informado", async () => {
+    vi.mocked(insubsistenciaAction).mockResolvedValue({
+      success: true,
+      data: { id: 1 },
+    } as never);
+
+    const { result } = renderHook(() => useSalvarInsubsistencias(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        values: valuesMock,
+        atoPai: 10,
+        modeloPortaria: 7,
+      });
+    });
+
+    expect(insubsistenciaAction).toHaveBeenCalledWith(
+      expect.objectContaining({ modelo_portaria: 7 }),
+      undefined
+    );
+  });
 });

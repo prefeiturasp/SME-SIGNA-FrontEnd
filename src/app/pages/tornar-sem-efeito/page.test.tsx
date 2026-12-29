@@ -14,6 +14,18 @@ const getDadosIndicadoMock = vi.fn((value?: unknown) => ({ origem: "indicado", v
 const formCardPropsMock = vi.fn();
 const formatarDataMock = vi.fn((value?: string) => `data-${value}`);
 const gerarHtmlPortariaMock = vi.fn((texto: string) => `HTML:${texto}`);
+const { useFormSpy } = vi.hoisted(() => ({ useFormSpy: vi.fn() }));
+
+vi.mock("react-hook-form", async () => {
+  const actual = await vi.importActual<typeof import("react-hook-form")>("react-hook-form");
+  return {
+    ...actual,
+    useForm: (options?: Parameters<typeof actual.useForm>[0]) => {
+      useFormSpy(options);
+      return actual.useForm(options);
+    },
+  };
+});
 
 type FormValues = {
   apostila_insubsistencia: {
@@ -181,6 +193,23 @@ describe("AnularApostilaPage", () => {
     expect(screen.queryByTestId("form-card")).not.toBeInTheDocument();
   });
 
+  it("inicia o formulário sem preencher doc com a data atual", () => {
+    render(<AnularApostilaPage />);
+
+    const options = useFormSpy.mock.calls[0]?.[0] as {
+      defaultValues?: { apostila_insubsistencia?: Record<string, unknown> };
+    };
+    const defaults = options.defaultValues?.apostila_insubsistencia ?? {};
+
+    expect(defaults).toEqual({
+      portaria: "",
+      ano: "",
+      numero_sei: "",
+      observacao: "",
+    });
+    expect(defaults).not.toHaveProperty("doc");
+  });
+
   it("renderiza dados da designação e passa props esperadas para o form card", () => {
     render(<AnularApostilaPage />);
 
@@ -243,6 +272,27 @@ describe("AnularApostilaPage", () => {
     expect(gerarHtmlPortariaMock).toHaveBeenCalledTimes(1);
 
     objectEntriesSpy.mockRestore();
+  });
+
+  it("substitui por texto vazio o campo que vem sem valor", async () => {
+    const objectEntriesSpy = vi
+      .spyOn(Object, "entries")
+      .mockImplementationOnce(() => [
+        ["portaria", null],
+        ["ano", "2026"],
+      ]);
+
+    render(<AnularApostilaPage />);
+    fireEvent.click(screen.getByText("Gerar texto SEI"));
+
+    await waitFor(() => {
+      expect(gerarHtmlPortariaMock).toHaveBeenCalled();
+    });
+    objectEntriesSpy.mockRestore();
+
+    const texto = gerarHtmlPortariaMock.mock.calls.at(-1)?.[0] ?? "";
+    expect(texto).toContain("PORTARIA Nº /2026");
+    expect(texto).not.toContain("{{portaria}}");
   });
 
   it("usa doc da cessação ao gerar dados quando tipo_portaria for cessacao", async () => {
@@ -347,5 +397,29 @@ describe("AnularApostilaPage", () => {
         atoPai: 0,
       });
     });
+  });
+
+  it("usa a data e o SEI da própria insubsistência e '-' quando a designação não tem DRE", async () => {
+    mockInsubsistencia = {
+      ...createInsubsistencia(),
+      doc: "DOC-INSUBSISTENCIA",
+      sei_numero: "SEI-INSUBSISTENCIA",
+      designacao: {
+        ...createInsubsistencia().designacao,
+        dre_nome: undefined,
+      },
+    } as unknown as InsubsistenciaMock;
+
+    render(<AnularApostilaPage />);
+    fireEvent.click(screen.getByText("Gerar texto SEI"));
+
+    await waitFor(() => {
+      expect(gerarHtmlPortariaMock).toHaveBeenCalled();
+    });
+
+    expect(formatarDataMock).toHaveBeenCalledWith("DOC-INSUBSISTENCIA");
+    const texto = gerarHtmlPortariaMock.mock.calls.at(-1)?.[0] ?? "";
+    expect(texto).toContain("data-DOC-INSUBSISTENCIA");
+    expect(texto).toContain("SEI-INSUBSISTENCIA");
   });
 });

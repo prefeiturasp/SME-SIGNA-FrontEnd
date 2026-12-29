@@ -124,7 +124,7 @@ Funcionalidade: Ações da listagem de Atos Administrativos
   @acoes_listagem @regras_menu @regressao
   Cenário: Menu de ações de uma designação publicada não oferece Editar nem Excluir
 
-    Quando seleciona uma designação publicada de forma aleatoria na listagem
+    Quando seleciona uma designação publicada sem apostila vinculada de forma aleatoria na listagem
     E navega para a seção Action
     Então o menu de ações exibe as opções:
       | Apostilar             |
@@ -136,7 +136,7 @@ Funcionalidade: Ações da listagem de Atos Administrativos
   @acoes_listagem @regras_menu @regressao
   Cenário: Menu de ações de uma designação não publicada oferece Editar e Excluir
 
-    Quando seleciona uma designação não publicada de forma aleatoria na listagem
+    Quando seleciona uma designação não publicada sem apostila vinculada de forma aleatoria na listagem
     E navega para a seção Action
     Então o menu de ações exibe as opções:
       | Editar                |

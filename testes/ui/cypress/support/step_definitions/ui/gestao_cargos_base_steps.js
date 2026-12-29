@@ -12,6 +12,15 @@ let loginJaRealizado = false
 Given('que o usuário está logado no sistema', () => {
   if (loginJaRealizado) {
     cy.get('body').then(($body) => {
+      // O modal "Selecione um cargo" não fecha com Esc: se um cenário anterior
+      // falhou com ele aberto, o overlay cobre o menu lateral e derruba o
+      // Contexto de todos os cenários seguintes (@testIsolation(false)).
+      const $cancelarModalCargo = $body.find('[data-testid="botao-cancelar-selecao-de-cargo"]')
+      if ($cancelarModalCargo.length > 0) {
+        cy.wrap($cancelarModalCargo.first()).click({ force: true })
+        cy.get('[role="dialog"]', { timeout: 10000 }).should('not.exist')
+        return
+      }
       if ($body.find('[role="dialog"], [role="listbox"]').length > 0) {
         cy.get('body').type('{esc}')
         cy.wait(300)

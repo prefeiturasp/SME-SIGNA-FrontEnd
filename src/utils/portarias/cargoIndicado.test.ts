@@ -38,6 +38,10 @@ describe("normalizarCodigoCargo", () => {
     it.each([null, undefined, "", "   ", 0, "0"])("trata %j como sem código", (codigo) => {
         expect(normalizarCodigoCargo(codigo)).toBeNull();
     });
+
+    it("mantém o código que não é numérico como veio", () => {
+        expect(normalizarCodigoCargo(" ABC1 ")).toBe("ABC1");
+    });
 });
 
 describe("codigoCargoTextoSei", () => {

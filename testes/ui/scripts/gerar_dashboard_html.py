@@ -212,32 +212,41 @@ def _relatorios_brutos() -> tuple:
     return tuple(itens)
 
 
+RE_SUFIXO_EXEMPLO = re.compile(r"\s*\(example #(\d+)\)$")
+
+
+def _ordem_cenario(titulo: str, ordem_feature: dict[str, int]) -> tuple[int, int] | None:
+    """Posicao do cenario no .feature atual, ou None se ele nao existe mais
+    la (renomeado/removido). Exemplos de Esquema do Cenario chegam do
+    relatorio como "Titulo (example #N)"."""
+    match = RE_SUFIXO_EXEMPLO.search(titulo)
+    base = titulo[: match.start()] if match else titulo
+    if base.strip() not in ordem_feature:
+        return None
+    return ordem_feature[base.strip()], int(match.group(1)) if match else 0
+
+
 def carregar_features(ate: datetime | None = None, historico: bool = False) -> list[Feature]:
-    """Execucao mais recente de cada spec.
+    """Resultado mais recente de cada cenario de cada spec.
+
+    A juncao e por CENARIO, nao por spec: uma execucao filtrada por tag (ex.:
+    suite enxuta da esteira, com omitFiltered: true no package.json) grava um
+    relatorio so com os cenarios que rodaram. Pegando o relatorio mais recente
+    do spec inteiro, essa execucao parcial apagava os demais cenarios do
+    dashboard (291 -> 180 apos a rodada filtrada de 17/11). Agora ela so
+    atualiza os cenarios que de fato executou.
 
     ate: ignora relatorios iniciados depois desta data (estado do passado).
-    historico: desliga os filtros de spec ativo/@skip abaixo — usado so para
-    reconstruir quais cenarios falhavam numa data antiga, como estavam.
+    historico: desliga os filtros de spec ativo/@skip/cenario removido e volta
+    a juncao por spec — usado so para reconstruir snapshots antigos, que foram
+    gerados com essa regra, e conferir com as contagens gravadas neles.
     """
+    if not historico:
+        return _carregar_features_por_cenario(ate)
+
     mais_recentes: dict[str, Feature] = {}
 
-    # O .jsons acumula relatorios de todas as execucoes. Sem estes filtros o
-    # dashboard ressuscitava resultados antigos:
-    # - spec movido para nao_executar/ ou removido (ex.: ui/signa_carga.feature,
-    #   ultimo relatorio de agosto) continuava aparecendo como feature;
-    # - cenario que passou a ser @skip vinha do ultimo relatorio em que rodou
-    #   (ex.: falha de 10/11) E da lista de pendentes — contado duas vezes.
-    #   Feature com todos os cenarios @skip nem roda (filterSpecs), entao o
-    #   relatorio antigo nunca era substituido.
-    specs_ativos = None if historico else {_spec_relativo_do_path(p) for p in _specs_ativos()}
-    titulos_skip: dict[str, set[str]] = {}
-    if not historico:
-        for p in carregar_pendentes():
-            titulos_skip.setdefault(p.spec_relativo, set()).add(p.titulo)
-
     for inicio, spec_relativo, nome, cenarios in _relatorios_brutos():
-        if specs_ativos is not None and spec_relativo not in specs_ativos:
-            continue
         if ate and inicio > ate:
             continue
 
@@ -253,13 +262,72 @@ def carregar_features(ate: datetime | None = None, historico: bool = False) -> l
             cenarios=list(cenarios),
         )
 
-    for feature in mais_recentes.values():
-        skip = titulos_skip.get(feature.spec_relativo, set())
-        feature.cenarios = [c for c in feature.cenarios if c.titulo not in skip]
-
-    # Feature que ficou sem cenario executado (todos viraram @skip) nao rodou
-    # na ultima execucao — nao entra como card.
     features = [f for f in mais_recentes.values() if f.cenarios]
+    return sorted(features, key=lambda f: (f.sistema, f.nome))
+
+
+def _carregar_features_por_cenario(ate: datetime | None) -> list[Feature]:
+    # O .jsons acumula relatorios de todas as execucoes. Sem estes filtros o
+    # dashboard ressuscitava resultados antigos:
+    # - spec movido para nao_executar/ ou removido (ex.: ui/signa_carga.feature,
+    #   ultimo relatorio de agosto) continuava aparecendo como feature;
+    # - cenario que passou a ser @skip vinha do ultimo relatorio em que rodou
+    #   (ex.: falha de 10/11) E da lista de pendentes — contado duas vezes;
+    # - cenario renomeado ou removido do .feature continuava contando pelo
+    #   ultimo relatorio em que apareceu (a juncao por cenario abaixo nunca
+    #   o substitui).
+    ordem_por_spec = {_spec_relativo_do_path(p): _ordem_titulos_do_arquivo(p) for p in _specs_ativos()}
+    titulos_skip: dict[str, set[str]] = {}
+    for p in carregar_pendentes():
+        titulos_skip.setdefault(p.spec_relativo, set()).add(p.titulo)
+
+    # spec -> titulo -> (inicio, cenario); nome/data do relatorio mais novo.
+    por_spec: dict[str, dict[str, tuple[datetime, Cenario]]] = {}
+    nome_por_spec: dict[str, tuple[datetime, str]] = {}
+
+    for inicio, spec_relativo, nome, cenarios in _relatorios_brutos():
+        if spec_relativo not in ordem_por_spec:
+            continue
+        if ate and inicio > ate:
+            continue
+
+        if spec_relativo not in nome_por_spec or nome_por_spec[spec_relativo][0] < inicio:
+            nome_por_spec[spec_relativo] = (inicio, nome)
+
+        cenarios_spec = por_spec.setdefault(spec_relativo, {})
+        for cenario in cenarios:
+            existente = cenarios_spec.get(cenario.titulo)
+            if existente and existente[0] >= inicio:
+                continue  # ja temos uma execucao mais nova deste cenario
+            cenarios_spec[cenario.titulo] = (inicio, cenario)
+
+    features = []
+    for spec_relativo, cenarios_spec in por_spec.items():
+        ordem_feature = ordem_por_spec[spec_relativo]
+        skip = titulos_skip.get(spec_relativo, set())
+        validos = []
+        for titulo, (inicio, cenario) in cenarios_spec.items():
+            ordem = _ordem_cenario(titulo, ordem_feature)
+            base = RE_SUFIXO_EXEMPLO.sub("", titulo).strip()
+            if ordem is None or base in skip:
+                continue
+            validos.append((ordem, inicio, cenario))
+
+        # Feature que ficou sem cenario executado (todos viraram @skip) nao
+        # rodou na ultima execucao — nao entra como card.
+        if not validos:
+            continue
+        validos.sort(key=lambda v: v[0])
+        features.append(
+            Feature(
+                spec_relativo=spec_relativo,
+                sistema=_sistema(spec_relativo),
+                nome=nome_por_spec[spec_relativo][1],
+                executado_em=max(v[1] for v in validos),
+                cenarios=[v[2] for v in validos],
+            )
+        )
+
     return sorted(features, key=lambda f: (f.sistema, f.nome))
 
 
@@ -330,6 +398,18 @@ def _cenarios_pendentes_do_arquivo(path: Path) -> list[CenarioPendente]:
             tags_acumuladas = []
 
     return pendentes
+
+
+def _ordem_titulos_do_arquivo(path: Path) -> dict[str, int]:
+    """Titulo de cada Cenario/Esquema do Cenario do .feature -> posicao no
+    arquivo. Usado para descartar resultado de cenario que nao existe mais e
+    para listar os cenarios do card na mesma ordem do .feature."""
+    ordem: dict[str, int] = {}
+    for linha in path.read_text(encoding="utf-8").splitlines():
+        m_cen = RE_CENARIO.match(linha.strip())
+        if m_cen:
+            ordem.setdefault(m_cen.group(1).strip(), len(ordem))
+    return ordem
 
 
 def carregar_pendentes() -> list[CenarioPendente]:

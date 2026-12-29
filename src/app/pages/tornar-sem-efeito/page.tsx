@@ -28,7 +28,6 @@ const defaultValues = {
   portaria: "",
   ano: "",
   numero_sei: "",
-  doc: new Date(),
   observacao: ""
 };
 

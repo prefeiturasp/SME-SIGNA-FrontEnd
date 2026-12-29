@@ -154,4 +154,21 @@ describe("PortariaApostilaFields", () => {
 
     expect(methods.getValues("apostila.numero_portaria")).toBe("789");
   });
+
+  it("usa texto vazio quando o ato pai não tem nº da portaria nem nº SEI", () => {
+    let methods!: UseFormReturn<FieldValues>;
+    render(
+      <FormWrapper onMethods={(m) => { methods = m; }}>
+        <PortariaApostilaFields origem="designacao" />
+      </FormWrapper>,
+    );
+
+    act(() => {
+      methods.setValue("portaria_designacao", undefined);
+      methods.setValue("numero_sei", undefined);
+    });
+
+    expect(methods.getValues("apostila.numero_portaria")).toBe("");
+    expect(methods.getValues("apostila.numero_sei")).toBe("");
+  });
 });

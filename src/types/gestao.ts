@@ -174,4 +174,21 @@ export interface Remetente extends RemetenteCampos {
 export interface EditarRemetentePayload extends RemetenteCampos {
   data_inicio: string | null;
   data_fim: string | null;
+  /** Id do motivo do período (lista de impedimentos); só com período. */
+  motivo: number | null;
+}
+
+/**
+ * Linha do histórico do remetente: um campo alterado ou o período de
+ * vigência informado numa edição.
+ */
+export interface AlteracaoRemetente {
+  /** Data e hora da edição (ISO). */
+  data_alteracao: string;
+  /** Tipo da alteração, ex.: "Alteração de nome". */
+  alteracao: string;
+  /** Novo valor ou período; nulo nos textos longos. */
+  detalhe: string | null;
+  /** Nome de quem fez a alteração. */
+  responsavel: string | null;
 }

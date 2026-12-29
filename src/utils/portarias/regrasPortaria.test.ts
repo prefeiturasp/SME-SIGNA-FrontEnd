@@ -138,6 +138,56 @@ describe("montarTrechoSubstituicao", () => {
         expect(resultado).toContain("13/04/2026");
     });
 
+
+    it("aceita data em texto com horário", () => {
+        const data: DesignacaoData = {
+            tipo_cargo: "vago",
+            a_partir_de: "2025-03-01T12:00:00"
+        };
+
+        const resultado = montarTrechoSubstituicao(data);
+
+        expect(resultado).toBe("cargo vago, previsto na Lei 14.660/2007, a partir de 01/03/2025");
+    });
+
+    it("inclui o motivo do impedimento quando há período definido e label", () => {
+        const data: DesignacaoData = {
+            impedimento_substituicao: "7",
+            impedimento_label: "Licença Prêmio",
+            a_partir_de: "2025-03-01",
+            designacao_data_final: "2025-03-10",
+            dadosTitular: {
+                nome_civil: "Maria Souza",
+                rf: "123456",
+                vinculo: "Efetivo",
+                cargo_base: "Diretora",
+                tipo_vinculo: "efetivo"
+            } as unknown as Titular,
+        };
+
+        const resultado = montarTrechoSubstituicao(data);
+
+        expect(resultado).toContain(", licença prêmio, no período de 01/03/2025 a 10/03/2025");
+    });
+
+    it("omite o motivo do impedimento quando há período definido sem label", () => {
+        const data: DesignacaoData = {
+            impedimento_substituicao: "7",
+            a_partir_de: "2025-03-01",
+            designacao_data_final: "2025-03-10",
+            dadosTitular: {
+                nome_civil: "Maria Souza",
+                rf: "123456",
+                vinculo: "Efetivo",
+                cargo_base: "Diretora",
+                tipo_vinculo: "efetivo"
+            } as unknown as Titular,
+        };
+
+        const resultado = montarTrechoSubstituicao(data);
+
+        expect(resultado).toContain("efetivo no período de 01/03/2025 a 10/03/2025");
+    });
 });
 
 describe("montarTrechoFinal", () => {

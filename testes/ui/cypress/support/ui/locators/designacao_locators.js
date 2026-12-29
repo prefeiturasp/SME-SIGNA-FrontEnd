@@ -24,8 +24,11 @@ export const designacaoLocators = {
   tituloCardServidor: '.ant-card-head span:contains("Servidor")',
   // Campo RF — input dentro do corpo do card de servidor
   campoRF: '.ant-card-body input',
-  // Botão Pesquisar do card de servidor — localizado pelo texto dentro do ant-card
-  botaoPesquisarServidor: '.ant-card-body button',
+  // Botão Pesquisar do RF. O testid vem do SearchButton, também usado na busca
+  // de Unidade proponente (mais abaixo no mesmo card) — usar com .first().
+  // Não usar ".ant-card-body" + .first(): desde dez/2026 o CardEtapas (stepper)
+  // é o primeiro card da página.
+  botaoPesquisarServidor: '[data-testid="botao-pesquisar-servidor"]',
 
   // Accordion "Dados do servidor indicado" (Radix UI)
   triggerAccordionServidor: 'button:contains("Dados do servidor indicado")',

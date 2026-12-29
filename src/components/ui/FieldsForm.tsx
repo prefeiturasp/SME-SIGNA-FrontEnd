@@ -149,8 +149,8 @@ export const CheckboxField = <TFieldValues extends FieldValues = FieldValues,>({
 };
 export const InputField = <TFieldValues extends FieldValues = FieldValues,>({
     control, name, label, placeholder, dataTestId, type = "text",
-    disabled = false, mask, maxLength, showBlankSpace = true, description }:
-    { control: Control<TFieldValues>; name: FieldPath<TFieldValues>; label: string | ReactNode; placeholder?: string; dataTestId?: string; type?: string; disabled?: boolean; mask?: string; maxLength?: number; showBlankSpace?: boolean; description?: ReactNode; [key: string]: unknown }) => {
+    disabled = false, mask, maxLength, showBlankSpace = true, description, apenasNumeros = false }:
+    { control: Control<TFieldValues>; name: FieldPath<TFieldValues>; label: string | ReactNode; placeholder?: string; dataTestId?: string; type?: string; disabled?: boolean; mask?: string; maxLength?: number; showBlankSpace?: boolean; description?: ReactNode; /** Descarta o que não for dígito durante a digitação. */ apenasNumeros?: boolean; [key: string]: unknown }) => {
     return (
         <FormField
             control={control}
@@ -167,9 +167,13 @@ export const InputField = <TFieldValues extends FieldValues = FieldValues,>({
                             type={type}
                             placeholder={placeholder}
                             value={field.value ?? ""}
+                            inputMode={apenasNumeros ? "numeric" : undefined}
                             onChange={(value) => {
-                                if (value.target.value !== field.value) {
-                                    field.onChange(value.target.value);
+                                const novoValor = apenasNumeros
+                                    ? value.target.value.replace(/\D/g, "")
+                                    : value.target.value;
+                                if (novoValor !== field.value) {
+                                    field.onChange(novoValor);
                                 }
                             }}
                             data-testid={dataTestId}

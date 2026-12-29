@@ -1121,4 +1121,17 @@ describe("gerarDadosInsubsistencia", () => {
     expect(result.trecho_unidade).toBe("na referida Unidade");
     expect(result.portaria_cessacao).toBe("-");
   });
+
+  it("monta o período com início vazio quando a designação tem fim mas não tem início", () => {
+    const designacao = {
+      data_inicio: null,
+      data_fim: "2026-12-31",
+      indicado_cargo_base: "DIRETOR",
+      dre_nome: "DRE Sul",
+    } as unknown as DesignacaoResponse;
+
+    const result = gerarDadosInsubsistencia(valuesInsubsistenciaMock, designacao, null);
+
+    expect(result.periodo).toBe(` no período de ${formatarData("")} a ${formatarData("2026-12-31")}`);
+  });
 });

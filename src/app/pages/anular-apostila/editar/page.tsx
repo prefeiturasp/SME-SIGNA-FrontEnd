@@ -19,7 +19,7 @@ export const gerarFormValuesAnularApostila = (
   numero_sei: insubsistencia?.sei_numero ?? "",
   doc: insubsistencia?.doc
     ? new Date(insubsistencia.doc.replaceAll("-", "/"))
-    : new Date(),
+    : undefined,
   observacao: insubsistencia?.observacoes ?? "",
   texto_para_apostila: insubsistencia?.texto_apostila ?? "",
 });

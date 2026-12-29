@@ -183,11 +183,8 @@ When('preenche o campo RF com RF aleatorio da lista', () => {
 });
 
 When('clica em pesquisar', () => {
-  // Usa texto para localizar o botão Pesquisar — robusto a mudanças de estrutura
-  // O primeiro .ant-card-body tem o botão de pesquisar RF do servidor
-  cy.get('.ant-card-body', { timeout: 10000 })
+  cy.get(designacaoLocators.botaoPesquisarServidor, { timeout: 10000 })
     .first()
-    .contains('button', 'Pesquisar')
     .should('be.visible')
     .click();
 });
@@ -1153,9 +1150,8 @@ When('tenta pesquisar sem preencher o campo RF', () => {
     .should('be.visible')
     .clear();
   cy.wait(500);
-  cy.get('.ant-card-body', { timeout: 10000 })
+  cy.get(designacaoLocators.botaoPesquisarServidor, { timeout: 10000 })
     .first()
-    .contains('button', 'Pesquisar')
     .should('be.visible')
     .click({ force: true });
   cy.wait(5000);

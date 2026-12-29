@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import AnularApostilaForm from "./AnularApostilaForm";
+import { DEFAULT_VALUES_ANULAR_APOSTILA } from "./AnularApostilaForm";
 import type { AnularApostilaCampos, AtoAnulavel } from "./AnularApostilaForm";
 import { codigosCargosDaDesignacao } from "@/utils/portarias/cargoIndicado";
 
@@ -126,22 +127,27 @@ vi.mock("lucide-react", () => ({
   ),
 }));
 
+const { useFormSpy } = vi.hoisted(() => ({ useFormSpy: vi.fn() }));
+
 vi.mock("react-hook-form", async () => {
   const actual = await vi.importActual<typeof import("react-hook-form")>("react-hook-form");
 
   return {
     ...actual,
-    useForm: () => ({
-      handleSubmit: (fn: (values: unknown) => unknown) => (e?: Event) => {
-        e?.preventDefault?.();
-        return fn(formValues);
-      },
-      getValues: () => formValues,
-      trigger: (...args: unknown[]) => triggerMock(...args),
-      reset: (...args: unknown[]) => resetMock(...args),
-      control: {},
-      formState: { errors: {} },
-    }),
+    useForm: (options?: unknown) => {
+      useFormSpy(options);
+      return {
+        handleSubmit: (fn: (values: unknown) => unknown) => (e?: Event) => {
+          e?.preventDefault?.();
+          return fn(formValues);
+        },
+        getValues: () => formValues,
+        trigger: (...args: unknown[]) => triggerMock(...args),
+        reset: (...args: unknown[]) => resetMock(...args),
+        control: {},
+        formState: { errors: {} },
+      };
+    },
     FormProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
   };
 });
@@ -211,6 +217,25 @@ describe("AnularApostilaForm", () => {
     renderForm({ titulo: "Editar Anular Apostila" });
 
     expect(screen.getByTestId("page-header")).toHaveTextContent("Editar Anular Apostila");
+  });
+
+  it("inicia o formulário com os valores padrão e sem doc", () => {
+    renderForm();
+
+    const options = useFormSpy.mock.calls[0]?.[0] as {
+      defaultValues?: { apostila_insubsistencia?: Record<string, unknown> };
+    };
+    const defaults = options.defaultValues?.apostila_insubsistencia ?? {};
+
+    expect(DEFAULT_VALUES_ANULAR_APOSTILA).toEqual({
+      portaria: "",
+      ano: "",
+      numero_sei: "",
+      observacao: "",
+      texto_para_apostila: "É a presente portaria apostilada",
+    });
+    expect(DEFAULT_VALUES_ANULAR_APOSTILA).not.toHaveProperty("doc");
+    expect(defaults).toEqual(DEFAULT_VALUES_ANULAR_APOSTILA);
   });
 
   it("pede o texto ao backend com o tipo de ato e as variáveis da anulação", async () => {
@@ -378,6 +403,20 @@ describe("AnularApostilaForm", () => {
       observacao: "Obs salva",
       texto_para_apostila: "texto",
     } as unknown as AnularApostilaCampos;
+
+    renderForm({ valoresIniciais });
+
+    expect(resetMock).toHaveBeenCalledWith({ apostila_insubsistencia: valoresIniciais });
+  });
+
+  it("preenche o formulário com valores iniciais sem doc", () => {
+    const valoresIniciais = {
+      portaria: "999",
+      ano: "2026",
+      numero_sei: "SEI-ANULACAO",
+      observacao: "Obs salva",
+      texto_para_apostila: "texto",
+    } as AnularApostilaCampos;
 
     renderForm({ valoresIniciais });
 

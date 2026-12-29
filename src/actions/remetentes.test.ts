@@ -23,6 +23,7 @@ vi.mock("./http", () => ({
 const { cookies } = await import("next/headers");
 const {
   editarRemetenteAction,
+  fetchHistoricoRemetenteAction,
   fetchRemetenteByIdAction,
   fetchRemetentesAction,
 } = await import("./remetentes");
@@ -127,6 +128,7 @@ describe("editarRemetenteAction", () => {
     ...remetentes[0],
     data_inicio: "2026-12-10",
     data_fim: "2026-12-20",
+    motivo: 4,
   };
 
   beforeEach(() => {
@@ -204,5 +206,32 @@ describe("editarRemetenteAction", () => {
     const response = await editarRemetenteAction(1, payload);
 
     expect(response).toEqual({ success: false, error: "Request failed" });
+  });
+});
+
+describe("fetchHistoricoRemetenteAction", () => {
+  beforeEach(() => {
+    vi.mocked(fetchWithClient).mockReset();
+  });
+
+  it("busca o histórico do remetente pelo id", async () => {
+    const historico = [
+      {
+        data_alteracao: "2026-10-28T13:00:00-03:00",
+        alteracao: "Alteração de nome",
+        detalhe: "Ana Paula de Oliveira",
+        responsavel: "Maria Antônia Herrera",
+      },
+    ];
+    vi.mocked(fetchWithClient).mockResolvedValueOnce({ success: true, data: historico });
+
+    const response = await fetchHistoricoRemetenteAction(3);
+
+    expect(fetchWithClient).toHaveBeenCalledWith(
+      "/gestao/remetentes/3/historico/",
+      {},
+      "Erro ao buscar o histórico do remetente"
+    );
+    expect(response).toEqual({ success: true, data: historico });
   });
 });

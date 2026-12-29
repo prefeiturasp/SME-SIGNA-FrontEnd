@@ -116,4 +116,19 @@ describe("PageHeader", () => {
 
     expect(screen.getByRole("button", { name: "Criar" })).toBeInTheDocument();
   });
+
+  it("renderiza como link o breadcrumb que tem apenas onClick, apontando para #", () => {
+    const onClick = vi.fn();
+    render(
+      <PageHeader
+        title="Designação"
+        breadcrumbs={[{ title: "Voltar para a lista", onClick }]}
+      />
+    );
+
+    const link = screen.getByText("Voltar para a lista");
+    expect(link.closest("a")).toHaveAttribute("href", "#");
+    fireEvent.click(link);
+    expect(onClick).toHaveBeenCalled();
+  });
 });

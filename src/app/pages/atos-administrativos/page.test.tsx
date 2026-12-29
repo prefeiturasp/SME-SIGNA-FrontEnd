@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AtosAdministrativos from "./page";
 
@@ -398,5 +398,19 @@ describe("Página de atos administrativos", () => {
     const props = modalBuscaPortariaSpy.mock.calls[0][0];
     expect(props.isLoading).toBe(true);
     expect(props.errorMessage).toBe("Nenhum registro foi encontrado para essa portaria.");
+  });
+
+  it("mantém o modal aberto e não limpa o erro ao chamar onOpenChange(true)", () => {
+    render(<AtosAdministrativos />);
+
+    fireEvent.click(screen.getByTestId("menu-item-1"));
+    const props = modalBuscaPortariaSpy.mock.calls.at(-1)?.[0] as GenericProps;
+
+    act(() => {
+      (props.onOpenChange as (open: boolean) => void)(true);
+    });
+
+    expect(screen.getByTestId("modal-busca-portaria")).toBeInTheDocument();
+    expect(limparErroMock).not.toHaveBeenCalled();
   });
 });

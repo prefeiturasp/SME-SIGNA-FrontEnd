@@ -66,6 +66,57 @@ When('clica no botão "Cadastrar cargo" do cadastro de cargo base', () => {
   submeterEChecar()
 })
 
+// "Cadastrar novo cargo" abre primeiro o modal "Selecione um cargo"; o código
+// escolhido vai na URL (?codigo_cargo=) e já preenche Código do cargo no EOL,
+// Descrição Completa e Descrição EOL no passo 1 do cadastro.
+Then('o sistema exibe o modal de seleção de cargo', () => {
+  gestaoCargoCadastroPack.modalSelecaoCargo.dialog()
+    .should('be.visible')
+    .and('contain.text', 'Código e descrição completa do cargo no EOL')
+  gestaoCargoCadastroPack.modalSelecaoCargo.botaoContinuar().should('be.visible')
+  cy.get(gestaoCargoCadastroPack.modalSelecaoCargo.botaoCancelar).should('be.visible')
+})
+
+When('seleciona um cargo aleatório no modal de seleção de cargo', () => {
+  gestaoCargoCadastroPack.modalSelecaoCargo.combobox().should('be.visible').click()
+
+  gestaoCargoCadastroPack.codigoCargoEol.opcoes()
+    .filter(':visible')
+    .should('have.length.greaterThan', 0)
+    .then(($opcoes) => {
+      const indice = Math.floor(Math.random() * $opcoes.length)
+      const texto = $opcoes.eq(indice).text().trim()
+      cy.log(`Cargo selecionado no modal (índice ${indice}): ${texto}`)
+      cy.wrap([texto]).as('codigosEolTentados')
+      cy.wrap($opcoes.eq(indice)).click()
+    })
+})
+
+When('confirma a seleção do cargo clicando em "Continuar"', () => {
+  gestaoCargoCadastroPack.modalSelecaoCargo.botaoContinuar()
+    .should('be.visible')
+    .and('not.be.disabled')
+    .click()
+  cy.get('[role="dialog"]', { timeout: 15000 }).should('not.exist')
+})
+
+When('clica no botão "Próximo" do cadastro de cargo base', () => {
+  gestaoCargoCadastroPack.botaoProximo().should('be.visible').and('not.be.disabled').click()
+})
+
+// Os três passos ficam no DOM; os inativos só recebem a classe "hidden". O
+// nome da etapa também aparece no CardEtapas (sempre visível, em <span>), por
+// isso a checagem é no cabeçalho <p> visível do passo.
+Then('o cadastro de cargo base está na etapa {string}', (etapa) => {
+  cy.get('main', { timeout: 15000 }).find('p').should(($ps) => {
+    const visiveis = $ps.filter((i, el) => el.textContent.trim() === etapa && Cypress.$(el).is(':visible'))
+    expect(visiveis.length, `cabeçalho visível da etapa "${etapa}"`).to.eq(1)
+  })
+  if (etapa === 'Informações do cargo') {
+    gestaoCargoCadastroPack.botaoAnterior().should('be.disabled')
+  }
+})
+
 Then('o sistema direciona para a tela de cadastro de cargo base', () => {
   cy.url({ timeout: 20000 }).should('include', gestaoCargoCadastroUrls.pagina)
   gestaoCargoCadastroPack.titulo().should('be.visible')
@@ -115,9 +166,12 @@ Then('o sistema retorna para a listagem de cargos base', () => {
     .and('not.include', 'criar-editar-cargo-base')
 })
 
+// No passo 1, com o cargo já escolhido no modal, sobram 4 obrigatórios vazios:
+// Grupamento, Descrição resumida, Situação funcional e Status.
 Then('cada campo obrigatorio do cargo base exibe a mensagem de campo obrigatorio', () => {
   gestaoCargoCadastroPack.mensagensDeErro()
-    .should('have.length.at.least', 5)
+    .filter(':visible')
+    .should('have.length.at.least', 4)
     .each(($mensagem) => {
       cy.wrap($mensagem).should('contain.text', 'Campo obrigatório.')
     })

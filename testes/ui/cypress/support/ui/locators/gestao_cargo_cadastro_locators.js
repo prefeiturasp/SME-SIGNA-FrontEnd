@@ -2,13 +2,15 @@
 // LOCATORS — GESTÃO DE CARGOS BASE (Cadastro / Edição)
 // =====================================================
 
+// matchCase: false — os rótulos do formulário já mudaram de caixa entre
+// versões (ex.: "Descrição Resumida" → "Descrição resumida", dez/2026).
 const campoPorLabel = (label) =>
-  cy.contains('label', label, { timeout: 15000 })
+  cy.contains('label', label, { timeout: 15000, matchCase: false })
     .invoke('attr', 'for')
     .then((forId) => cy.get(`#${forId}`))
 
 const comboboxPorLabel = (label) =>
-  cy.contains('label', label, { timeout: 15000 })
+  cy.contains('label', label, { timeout: 15000, matchCase: false })
     .parent()
     .find('button[role="combobox"]')
 
@@ -29,6 +31,19 @@ export const gestaoCargoCadastroPack = {
 
   campoPorLabel,
   comboboxPorLabel,
+
+  // Modal "Selecione um cargo" aberto por "Cadastrar novo cargo" (desde
+  // 24/11/2026). Não fecha com Esc — só pelos botões Cancelar/Continuar.
+  modalSelecaoCargo: {
+    dialog: () => cy.get('[role="dialog"]', { timeout: 15000 }).filter(':contains("Selecione um cargo")'),
+    combobox: () => cy.get('[role="dialog"] [data-testid="select-codigo-cargo-eol"]', { timeout: 15000 }),
+    botaoContinuar: () => cy.get('[data-testid="botao-continuar-selecao-de-cargo"]', { timeout: 10000 }),
+    botaoCancelar: '[data-testid="botao-cancelar-selecao-de-cargo"]',
+  },
+
+  // Wizard do cadastro (Informações → Utilização → Módulo do cargo).
+  botaoProximo: () => cy.get('[data-testid="btn-proximo"]', { timeout: 10000 }),
+  botaoAnterior: () => cy.get('[data-testid="btn-anterior"]', { timeout: 10000 }),
 
   codigoCargoEol: {
     trigger: () =>

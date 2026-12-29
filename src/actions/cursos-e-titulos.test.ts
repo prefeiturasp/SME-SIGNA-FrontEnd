@@ -181,5 +181,26 @@ describe("getCursosETitulosAction", () => {
             error: "Erro genérico",
         });
     });
-});
 
+    it("deve retornar a mensagem padrão quando o erro não tiver detail nem mensagem", async () => {
+        const getMock = vi.fn().mockReturnValue({ value: "fake-auth-token" });
+        cookiesMock.mockReturnValue({ get: getMock });
+
+        const axiosError = new AxiosError("");
+        axiosError.response = {
+            status: 400,
+            data: {},
+            statusText: "Bad Request",
+            headers: {},
+            config: { headers: new AxiosHeaders() },
+        };
+        axiosGetMock.mockRejectedValueOnce(axiosError);
+
+        const result = await getCursosETitulosAction();
+
+        expect(result).toEqual({
+            success: false,
+            error: "Erro ao buscar os cursos e títulos",
+        });
+    });
+});

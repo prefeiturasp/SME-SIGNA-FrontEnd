@@ -222,4 +222,16 @@ describe("POST /download/lauda", () => {
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ detail: "Erro ao gerar a lauda" });
   });
+
+  it("retorna 400 quando o corpo da requisição não é JSON válido", async () => {
+    mockToken("token-123");
+
+    const response = await POST(
+      new Request("http://localhost/download/lauda", { method: "POST", body: "{inválido" })
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ detail: "Corpo da requisição inválido" });
+    expect(axiosPostMock).not.toHaveBeenCalled();
+  });
 });

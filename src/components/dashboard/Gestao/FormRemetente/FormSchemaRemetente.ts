@@ -35,20 +35,35 @@ const periodoVigencia = z
     }
   });
 
-/** Mesmas regras do `RemetenteWriteSerializer` do backend. */
-export const FormSchemaRemetente = z.object({
-  periodo: periodoVigencia,
-  nome_assinante: z.string().trim().min(1, { message: OBRIGATORIO }).max(255, MAX_255),
-  cargo: z.string().trim().min(1, { message: OBRIGATORIO }).max(255, MAX_255),
-  orgao: z.string().trim().max(255, MAX_255),
-  descricao_introducao: z.string().trim().max(255, MAX_255),
-  setor_responsavel: z.string().trim().max(255, MAX_255),
-  cabecalho_laudas: z.string().trim(),
-  cabecalho_laudas_2: z.string().trim(),
-  cabecalho_folhas_info: z.string().trim(),
-  cabecalho_oficios: z.string().trim(),
-  rodape_oficios: z.string().trim(),
-});
+/**
+ * Mesmas regras do `RemetenteWriteSerializer` do backend. O motivo do
+ * período só é aceito junto com o período de vigência.
+ */
+export const FormSchemaRemetente = z
+  .object({
+    periodo: periodoVigencia,
+    /** Id do motivo (lista de impedimentos), em texto; nulo sem motivo. */
+    motivo: z.string().nullable(),
+    nome_assinante: z.string().trim().min(1, { message: OBRIGATORIO }).max(255, MAX_255),
+    cargo: z.string().trim().min(1, { message: OBRIGATORIO }).max(255, MAX_255),
+    orgao: z.string().trim().max(255, MAX_255),
+    descricao_introducao: z.string().trim().max(255, MAX_255),
+    setor_responsavel: z.string().trim().max(255, MAX_255),
+    cabecalho_laudas: z.string().trim(),
+    cabecalho_laudas_2: z.string().trim(),
+    cabecalho_folhas_info: z.string().trim(),
+    cabecalho_oficios: z.string().trim(),
+    rodape_oficios: z.string().trim(),
+  })
+  .superRefine((dados, ctx) => {
+    if (dados.motivo && !dados.periodo?.from && !dados.periodo?.to) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["motivo"],
+        message: "Informe o período de vigência do motivo.",
+      });
+    }
+  });
 
 export type FormSchemaRemetenteData = z.infer<typeof FormSchemaRemetente>;
 

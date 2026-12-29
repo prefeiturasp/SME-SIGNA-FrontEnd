@@ -395,4 +395,37 @@ describe("designacaoAction", () => {
         expect(result).toEqual({ success: true, data: {} });
         expect(mapearPayloadDesignacao).toHaveBeenCalledWith(formDataMock, []);
     });
+
+    it("retorna erro de dados incompletos quando o payload não puder ser montado", async () => {
+        mockCookies("token");
+        const { mapearPayloadDesignacao } = await import("@/utils/designacao/mapearPayload");
+        vi.mocked(mapearPayloadDesignacao).mockReturnValueOnce(null);
+
+        const result = await designacaoAction(formDataMock, null);
+
+        expect(result).toEqual({
+            success: false,
+            error: "Dados do formulário incompletos: servidor indicado, data de início ou tipo de vaga não informados.",
+        });
+        expect(mockedAxios.post.mock.calls).toHaveLength(0);
+    });
+
+    it("mantém sem humanizar os trechos do detail cujo campo não está em snake_case", async () => {
+        mockCookies("token");
+        mockedAxios.post.mockRejectedValueOnce({
+            isAxiosError: true,
+            response: {
+                status: 400,
+                data: { detail: "Data Inicio: obrigatória; data_fim: inválida" },
+            },
+            message: "Request failed",
+        });
+
+        const result = await designacaoAction(formDataMock, null);
+
+        expect(result).toMatchObject({
+            success: false,
+            error: "Data Inicio: obrigatória; Data fim: inválida",
+        });
+    });
 });
