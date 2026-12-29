@@ -53,7 +53,6 @@ export const DEFAULT_VALUES_ANULAR_APOSTILA: AnularApostilaCampos = {
   portaria: "",
   ano: "",
   numero_sei: "",
-  doc: new Date(),
   observacao: "",
   texto_para_apostila: "É a presente portaria apostilada",
 };
