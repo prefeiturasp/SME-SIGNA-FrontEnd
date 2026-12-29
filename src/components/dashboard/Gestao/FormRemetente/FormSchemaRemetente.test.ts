@@ -3,6 +3,7 @@ import FormSchemaRemetente, { type FormSchemaRemetenteData } from "./FormSchemaR
 
 const validos: FormSchemaRemetenteData = {
   periodo: null,
+  motivo: null,
   nome_assinante: "Ana Paula de Oliveira",
   cargo: "Chefe de Gabinete",
   orgao: "",
@@ -58,5 +59,20 @@ describe("FormSchemaRemetente", () => {
     expect(mensagens({ periodo: { from: emDias(-5), to: emDias(-1) } })).toEqual([
       "A data final não pode estar no passado.",
     ]);
+  });
+
+  it("aceita motivo junto com o período", () => {
+    expect(mensagens({ periodo: { from: hoje, to: emDias(5) }, motivo: "4" })).toEqual([]);
+  });
+
+  it("não aceita motivo sem período", () => {
+    expect(mensagens({ motivo: "4" })).toEqual(["Informe o período de vigência do motivo."]);
+    expect(mensagens({ periodo: {}, motivo: "4" })).toEqual([
+      "Informe o período de vigência do motivo.",
+    ]);
+  });
+
+  it("aceita o formulário sem motivo", () => {
+    expect(mensagens({ periodo: { from: hoje, to: emDias(5) }, motivo: null })).toEqual([]);
   });
 });

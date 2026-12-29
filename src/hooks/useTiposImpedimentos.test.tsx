@@ -2,7 +2,7 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi, describe, it, expect, beforeEach, type Mock } from "vitest";
 
-import { useFetchImpedimentos } from "./useTiposImpedimentos";
+import { useFetchImpedimentos, useImpedimentos } from "./useTiposImpedimentos";
 import { getImpedimentosAction } from "@/actions/tipos-impedimentos";
 
 vi.mock("@/actions/tipos-impedimentos", () => ({
@@ -116,5 +116,46 @@ describe("useFetchImpedimentos", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
 
     expect(result.current.error).toBe(error);
+  });
+});
+
+describe("useImpedimentos", () => {
+  let queryClient: QueryClient;
+
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  });
+
+  it("carrega a lista de impedimentos", async () => {
+    const lista = [{ value: 4, label: "Por férias" }];
+    getImpedimentosActionMock.mockResolvedValue({ success: true, data: lista });
+
+    const { result } = renderHook(() => useImpedimentos(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(lista);
+  });
+
+  it("vira erro quando a API falha", async () => {
+    getImpedimentosActionMock.mockResolvedValue({ success: false, error: "Falhou" });
+
+    const { result } = renderHook(() => useImpedimentos(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.message).toBe("Falhou");
+  });
+
+  it("usa a mensagem padrão quando a API não informa o erro", async () => {
+    getImpedimentosActionMock.mockResolvedValue({ success: false, error: "" });
+
+    const { result } = renderHook(() => useImpedimentos(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.message).toBe("Erro ao buscar tipos de impedimento");
   });
 });
