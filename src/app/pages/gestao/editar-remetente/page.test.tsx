@@ -49,6 +49,21 @@ vi.mock("@/components/dashboard/Gestao/FormRemetente/FormRemetente", async () =>
   };
 });
 
+vi.mock("@/components/dashboard/Gestao/HistoricoRemetente/HistoricoRemetente", () => ({
+  default: (props: {
+    remetenteId: number | null;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) =>
+    props.open ? (
+      <div data-testid="historico-aberto" data-remetente={props.remetenteId}>
+        <button type="button" onClick={() => props.onOpenChange(false)}>
+          fechar-historico
+        </button>
+      </div>
+    ) : null,
+}));
+
 vi.mock("@/components/ui/FullPageLoader", () => ({
   default: () => <div data-testid="loader" />,
 }));
@@ -173,6 +188,38 @@ describe("EditarRemetente", () => {
       fireEvent.change(screen.getByTestId("input-cargo"), { target: { value: "X" } });
     });
     expect(screen.getByTestId("btn-salvar-remetente")).toBeDisabled();
+  });
+
+  it("Histórico do remetente abre o painel do remetente da URL", () => {
+    render(<Pagina />);
+
+    expect(screen.queryByTestId("historico-aberto")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("btn-historico-remetente"));
+
+    expect(screen.getByTestId("historico-aberto")).toHaveAttribute("data-remetente", "1");
+  });
+
+  it("fechar o histórico mantém as alterações não salvas", async () => {
+    render(<Pagina />);
+
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("input-cargo"), { target: { value: "Cargo não salvo" } });
+    });
+    fireEvent.click(screen.getByTestId("btn-historico-remetente"));
+    fireEvent.click(screen.getByText("fechar-historico"));
+
+    expect(screen.queryByTestId("historico-aberto")).not.toBeInTheDocument();
+    expect(screen.getByTestId("input-cargo")).toHaveValue("Cargo não salvo");
+    expect(screen.getByTestId("btn-salvar-remetente")).toBeEnabled();
+    expect(onSubmitForm).not.toHaveBeenCalled();
+  });
+
+  it("desabilita o histórico com id inválido", () => {
+    searchParamsGet.mockReturnValue("abc");
+    render(<Pagina />);
+
+    expect(screen.getByTestId("btn-historico-remetente")).toBeDisabled();
   });
 
   it("bloqueia Salvar quando o remetente não carregou", async () => {

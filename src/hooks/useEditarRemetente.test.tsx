@@ -76,7 +76,7 @@ describe("helpers", () => {
   });
 
   it("preenche o formulário com os dados atuais e o período vazio", () => {
-    expect(remetenteParaFormulario(remetente)).toEqual({ periodo: null, ...campos });
+    expect(remetenteParaFormulario(remetente)).toEqual({ periodo: null, motivo: null, ...campos });
   });
 
   it("usa texto vazio para campos ausentes", () => {
@@ -92,6 +92,17 @@ describe("helpers", () => {
         periodo: { from: new Date(2026, 9, 10), to: new Date(2026, 10, 2) },
       })
     ).toMatchObject({ data_inicio: "2026-10-10", data_fim: "2026-11-02" });
+  });
+
+  it("envia o motivo como número e nulo sem motivo", () => {
+    expect(
+      formularioParaPayload({
+        ...defaultValuesRemetente,
+        periodo: { from: new Date(2026, 9, 10), to: new Date(2026, 10, 2) },
+        motivo: "4",
+      })
+    ).toMatchObject({ motivo: 4 });
+    expect(formularioParaPayload(defaultValuesRemetente)).toMatchObject({ motivo: null });
   });
 
   it("envia datas nulas sem período", () => {
@@ -153,6 +164,7 @@ describe("useEditarRemetente", () => {
       nome_assinante: "Beatriz",
       data_inicio: null,
       data_fim: null,
+      motivo: null,
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["get-remetentes"] });
     expect(successMock).toHaveBeenCalledWith({

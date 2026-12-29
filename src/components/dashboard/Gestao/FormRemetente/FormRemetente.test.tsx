@@ -1,13 +1,29 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import FormRemetente from "./FormRemetente";
+import { useImpedimentos } from "@/hooks/useTiposImpedimentos";
+
+vi.mock("@/hooks/useTiposImpedimentos", () => ({ useImpedimentos: vi.fn() }));
+
+const IMPEDIMENTOS = [
+  { value: 4, label: "Por férias" },
+  { value: 2, label: "Por licença médica" },
+];
+
+const mockImpedimentos = (estado: { isLoading?: boolean; isError?: boolean } = {}) =>
+  vi.mocked(useImpedimentos).mockReturnValue({
+    data: estado.isLoading || estado.isError ? undefined : IMPEDIMENTOS,
+    isLoading: !!estado.isLoading,
+    isError: !!estado.isError,
+  } as never);
 import FormSchemaRemetente, { type FormSchemaRemetenteData } from "./FormSchemaRemetente";
 
 const valores: FormSchemaRemetenteData = {
   periodo: null,
+  motivo: null,
   nome_assinante: "Ana Paula de Oliveira",
   cargo: "Chefe de Gabinete",
   orgao: "Secretaria Municipal de Educação",
@@ -39,6 +55,10 @@ const Wrapper = () => {
 };
 
 describe("FormRemetente", () => {
+  beforeEach(() => {
+    mockImpedimentos();
+  });
+
   beforeAll(() => {
     // O RangePicker do antd usa ResizeObserver, que o jsdom não tem.
     if (!globalThis.ResizeObserver) {
@@ -126,5 +146,120 @@ describe("FormRemetente", () => {
     });
 
     expect(screen.getByText("Texto inválido.")).toBeInTheDocument();
+  });
+
+  describe("motivo do período", () => {
+    const comPeriodo = async () => {
+      await act(async () => {
+        formRef.setValue("periodo", { from: new Date(2099, 0, 1), to: new Date(2099, 0, 10) });
+      });
+    };
+
+    it("fica desabilitado até o período estar completo", async () => {
+      render(<Wrapper />);
+      const motivo = screen.getByTestId("select-motivo");
+
+      expect(screen.getByText("Motivo")).toBeInTheDocument();
+      expect(motivo).toBeDisabled();
+      expect(motivo).toHaveTextContent("Selecione o período primeiro");
+
+      await act(async () => {
+        formRef.setValue("periodo", { from: new Date(2099, 0, 1) });
+      });
+      expect(motivo).toBeDisabled();
+
+      await comPeriodo();
+      expect(motivo).toBeEnabled();
+      expect(motivo).toHaveTextContent("Selecione o motivo");
+    });
+
+    const escolher = async (opcao: string) => {
+      // O Select do Radix usa APIs de ponteiro e rolagem que o jsdom não tem.
+      for (const [nome, valor] of [
+        ["hasPointerCapture", () => false],
+        ["releasePointerCapture", () => {}],
+        ["scrollIntoView", () => {}],
+      ] as const) {
+        if (!(nome in Element.prototype)) {
+          Object.defineProperty(Element.prototype, nome, { value: valor, writable: true });
+        }
+      }
+
+      await act(async () => {
+        fireEvent.keyDown(screen.getByTestId("select-motivo"), { key: "Enter" });
+      });
+      await act(async () => {
+        fireEvent.keyDown(screen.getByRole("option", { name: opcao }), { key: "Enter" });
+      });
+    };
+
+    it("escolhe o motivo na lista de impedimentos e volta para sem motivo", async () => {
+      render(<Wrapper />);
+      await comPeriodo();
+
+      await escolher("Por férias");
+      expect(formRef.getValues("motivo")).toBe("4");
+      expect(formRef.getFieldState("motivo").isDirty).toBe(true);
+
+      await escolher("Sem motivo");
+      expect(formRef.getValues("motivo")).toBeNull();
+    });
+
+    it("mostra o motivo escolhido pela lista de impedimentos", async () => {
+      render(<Wrapper />);
+      await comPeriodo();
+
+      await act(async () => {
+        formRef.setValue("motivo", "4");
+      });
+
+      expect(screen.getByTestId("select-motivo")).toHaveTextContent("Por férias");
+    });
+
+    it("é limpo quando o período é apagado", async () => {
+      render(<Wrapper />);
+      await comPeriodo();
+      await act(async () => {
+        formRef.setValue("motivo", "4");
+      });
+
+      await act(async () => {
+        formRef.setValue("periodo", null);
+      });
+
+      expect(formRef.getValues("motivo")).toBeNull();
+      expect(screen.getByTestId("select-motivo")).toBeDisabled();
+    });
+
+    it("fica desabilitado enquanto a lista carrega", async () => {
+      mockImpedimentos({ isLoading: true });
+      render(<Wrapper />);
+      await comPeriodo();
+
+      expect(screen.getByTestId("select-motivo")).toBeDisabled();
+    });
+
+    it("avisa quando a lista não carrega", async () => {
+      mockImpedimentos({ isError: true });
+      render(<Wrapper />);
+      await comPeriodo();
+
+      const motivo = screen.getByTestId("select-motivo");
+      expect(motivo).toBeDisabled();
+      expect(motivo).toHaveTextContent("Não foi possível carregar os motivos");
+    });
+
+    it("mostra o erro de validação do motivo", async () => {
+      render(<Wrapper />);
+
+      await act(async () => {
+        formRef.setError("motivo", {
+          type: "server",
+          message: "Informe o período de vigência do motivo.",
+        });
+      });
+
+      expect(screen.getByText("Informe o período de vigência do motivo.")).toBeInTheDocument();
+    });
   });
 });
