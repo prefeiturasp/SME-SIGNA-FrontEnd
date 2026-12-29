@@ -74,9 +74,7 @@ export function useRelatorios() {
   };
 
   const handleTrocarTipo = (tipo: RelatorioFiltrosForm["tipo"]) => {
-    filterForm.setValue("tipo", tipo);
-    // O campo só existe na consulta de cessação.
-    filterForm.setValue("cessacao_por_remocao", []);
+    filterForm.reset({ ...FILTROS_RELATORIO_PADRAO, tipo });
     limparResultado();
   };
 

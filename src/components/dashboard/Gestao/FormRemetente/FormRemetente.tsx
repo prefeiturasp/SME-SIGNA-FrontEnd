@@ -1,14 +1,19 @@
 'use client'
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Alert } from 'antd';
 import { TriangleAlert } from 'lucide-react';
-import { useFormContext, type Control, type FieldPath } from 'react-hook-form';
+import { useFormContext, useWatch, type Control, type FieldPath } from 'react-hook-form';
 import FundoBranco from '@/components/dashboard/FundoBranco/QuadroBranco';
 import { DateRangePickerField, InputField } from '@/components/ui/FieldsForm';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useImpedimentos } from '@/hooks/useTiposImpedimentos';
 import type { FormSchemaRemetenteData } from './FormSchemaRemetente';
+
+/** Opção do select que volta o motivo para vazio. */
+export const SEM_MOTIVO = 'sem-motivo';
 
 const TituloSecao: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <h2 className="text-[20px] font-bold pb-4">{children}</h2>
@@ -42,6 +47,67 @@ const TextareaField: React.FC<TextareaFieldProps> = ({ control, name, label }) =
   />
 );
 
+/** Texto do select de motivo conforme o período e a carga da lista. */
+const placeholderDoMotivo = (periodoCompleto: boolean, erroAoCarregar: boolean) => {
+  if (erroAoCarregar && periodoCompleto) return 'Não foi possível carregar os motivos';
+  if (periodoCompleto) return 'Selecione o motivo';
+  return 'Selecione o período primeiro';
+};
+
+/**
+ * Motivo do período (mesma lista de impedimentos da designação). Só pode
+ * ser escolhido com o período completo e é limpo quando o período é
+ * apagado.
+ */
+const MotivoField: React.FC = () => {
+  const { control, getValues, setValue } = useFormContext<FormSchemaRemetenteData>();
+  const periodo = useWatch({ control, name: 'periodo' });
+  const { data: impedimentos = [], isLoading, isError } = useImpedimentos();
+
+  const periodoCompleto = !!periodo?.from && !!periodo?.to;
+  const periodoVazio = !periodo?.from && !periodo?.to;
+
+  useEffect(() => {
+    if (periodoVazio && getValues('motivo')) {
+      setValue('motivo', null, { shouldDirty: true, shouldValidate: true });
+    }
+  }, [periodoVazio, getValues, setValue]);
+
+  const placeholder = placeholderDoMotivo(periodoCompleto, isError);
+
+  return (
+    <FormField
+      control={control}
+      name="motivo"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel className="text-[#313131] font-bold">Motivo</FormLabel>
+          <Select
+            value={field.value ?? ''}
+            onValueChange={(valor) => field.onChange(valor === SEM_MOTIVO ? null : valor)}
+            disabled={!periodoCompleto || isLoading || isError}
+          >
+            <FormControl>
+              <SelectTrigger data-testid="select-motivo" className="bg-white">
+                <SelectValue placeholder={placeholder} />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              <SelectItem value={SEM_MOTIVO}>Sem motivo</SelectItem>
+              {impedimentos.map((impedimento) => (
+                <SelectItem key={impedimento.value} value={String(impedimento.value)}>
+                  {impedimento.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+};
+
 /** Seções da tela "Edição de remetentes". */
 const FormRemetente: React.FC = () => {
   const { register, control } = useFormContext<FormSchemaRemetenteData>();
@@ -66,13 +132,16 @@ const FormRemetente: React.FC = () => {
               tempo indeterminado, deixe o campo de data em branco.
             </p>
           </div>
-          <div data-testid="input-periodo">
-            <DateRangePickerField
-              control={control}
-              name="periodo"
-              label="Selecione o período de vigência"
-              placeholder="00/00/0000"
-            />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div data-testid="input-periodo">
+              <DateRangePickerField
+                control={control}
+                name="periodo"
+                label="Selecione o período de vigência"
+                placeholder="00/00/0000"
+              />
+            </div>
+            <MotivoField />
           </div>
         </div>
       </FundoBranco>

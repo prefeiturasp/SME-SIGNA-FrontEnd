@@ -75,6 +75,19 @@ describe("MultiSelectCheckbox", () => {
     expect(screen.queryByTestId("select-cargo-selecionar-todas")).not.toBeInTheDocument();
   });
 
+  it("usa o texto curto na etiqueta quando informado", () => {
+    render(
+      <MultiSelectCheckbox
+        options={[{ value: "108100", label: "DRE - BT - Butantã", tagLabel: "DRE - BT" }]}
+        value={["108100"]}
+        onChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText("DRE - BT")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remover DRE - BT" })).toBeInTheDocument();
+    expect(screen.queryByText("DRE - BT - Butantã")).not.toBeInTheDocument();
+  });
+
   it("não abre quando desabilitado", () => {
     renderSelect([], { disabled: true });
     abrir();

@@ -275,6 +275,25 @@ describe("FieldsForm", () => {
     expect(fieldStateByName.descricao.onChange).toHaveBeenCalledWith("novo valor");
   });
 
+  it("InputField com apenasNumeros descarta o que não for dígito", () => {
+    setFieldState("rf", "");
+
+    render(
+      <InputField
+        register={registerMock as never}
+        control={controlMock as never}
+        name="rf"
+        label="RF"
+        dataTestId="campo-rf"
+        apenasNumeros
+      />,
+    );
+
+    const input = screen.getByTestId("campo-rf");
+    fireEvent.change(input, { target: { value: "12a3-4" } });
+    expect(fieldStateByName.rf.onChange).toHaveBeenCalledWith("1234");
+  });
+
   it("mostra o texto de ajuda do InputField só quando informado", () => {
     const { rerender } = render(
       <InputField register={registerMock as never} control={controlMock as never} name="ajuda" label="Ajuda" />,

@@ -4,7 +4,11 @@ import axios from "axios";
 import { cookies } from "next/headers";
 
 import { toAxiosError } from "@/lib/axios-error";
-import type { EditarRemetentePayload, Remetente } from "@/types/gestao";
+import type {
+  AlteracaoRemetente,
+  EditarRemetentePayload,
+  Remetente,
+} from "@/types/gestao";
 import { fetchWithClient } from "./http";
 
 const URL_REMETENTES = "/gestao/remetentes/";
@@ -42,6 +46,15 @@ export const fetchRemetenteByIdAction = async (
     `${URL_REMETENTES}${id}/`,
     {},
     "Erro ao buscar o remetente"
+  );
+
+export const fetchHistoricoRemetenteAction = async (
+  id: number
+): Promise<ResultadoDaBusca<AlteracaoRemetente[]>> =>
+  fetchWithClient<AlteracaoRemetente[]>(
+    `${URL_REMETENTES}${id}/historico/`,
+    {},
+    "Erro ao buscar o histórico do remetente"
   );
 
 function extrairErrosCampos(data: unknown): ErrosCamposRemetente | undefined {

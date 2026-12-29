@@ -233,6 +233,7 @@ const FiltroDeRelatorios: React.FC<Props> = ({ onClear, onTrocarTipo, isLoading 
           label="RF do substituto"
           placeholder="123456"
           data-testid="input-rf-substituto"
+          apenasNumeros
           maxLength={7}
           showBlankSpace={false}
         />
@@ -254,6 +255,7 @@ const FiltroDeRelatorios: React.FC<Props> = ({ onClear, onTrocarTipo, isLoading 
           label="RF do titular"
           placeholder="123456"
           data-testid="input-rf-titular"
+          apenasNumeros
           maxLength={7}
           showBlankSpace={false}
         />
@@ -280,6 +282,7 @@ const FiltroDeRelatorios: React.FC<Props> = ({ onClear, onTrocarTipo, isLoading 
           label="Número da portaria"
           placeholder="1234567"
           data-testid="input-numero-portaria"
+          apenasNumeros
           showBlankSpace={false}
         />
 
