@@ -30,11 +30,17 @@ import unicodedata
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
-VERSAO_SCRIPT = "1.4.0"
+VERSAO_SCRIPT = "1.5.0"
+
+# Cada relatorio do .jsons e um spec. Specs da mesma rodada do `cypress run`
+# ficam separados por poucos segundos (subida do navegador/bundle); acima
+# deste intervalo considera-se outra rodada e o tempo ocioso entre elas nao
+# entra no "Tempo total".
+INTERVALO_MAX_MESMA_RODADA = timedelta(minutes=5)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 JSONS_DIR = BASE_DIR / "cypress" / "reports" / "mochawesome" / ".jsons"
@@ -107,6 +113,9 @@ class Feature:
     executado_em: datetime
     cenarios: list[Cenario] = field(default_factory=list)
     pendentes: list[CenarioPendente] = field(default_factory=list)
+    # (inicio, fim) dos relatorios de onde vieram os cenarios exibidos — base
+    # do "Tempo total" real (relogio), ver tempo_real_ms.
+    janelas: list[tuple[datetime, datetime]] = field(default_factory=list)
 
     @property
     def total(self) -> int:
@@ -150,10 +159,38 @@ def _normalizar_busca(texto: str) -> str:
 
 def _formatar_duracao(ms: int) -> str:
     segundos = ms / 1000
-    if segundos < 60:
+    if segundos < 59.95:  # acima disso o .1f arredondaria para "60.0s"
         return f"{segundos:.1f}s"
-    minutos, resto = divmod(segundos, 60)
-    return f"{minutos:.0f}m {resto:.0f}s"
+    minutos, resto = divmod(round(segundos), 60)
+    if minutos < 60:
+        return f"{minutos}m {resto}s"
+    horas, minutos = divmod(minutos, 60)
+    return f"{horas}h {minutos:02d}m {resto:02d}s"
+
+
+def _rodadas(features: list[Feature]) -> list[tuple[datetime, datetime]]:
+    """Janelas (inicio, fim) das rodadas que geraram os cenarios exibidos:
+    junta os relatorios por spec que se sobrepoem ou estao a menos de
+    INTERVALO_MAX_MESMA_RODADA um do outro."""
+    janelas = sorted(j for f in features for j in f.janelas)
+    rodadas: list[list[datetime]] = []
+    for inicio, fim in janelas:
+        if rodadas and inicio - rodadas[-1][1] <= INTERVALO_MAX_MESMA_RODADA:
+            rodadas[-1][1] = max(rodadas[-1][1], fim)
+        else:
+            rodadas.append([inicio, fim])
+    return [(i, f) for i, f in rodadas]
+
+
+def tempo_real_ms(features: list[Feature]) -> int | None:
+    """Tempo de relogio (inicio do primeiro spec ao fim do ultimo, por rodada)
+    das execucoes que geraram os cenarios exibidos — inclui hooks e a subida
+    do navegador entre specs, que a soma das durações dos cenarios ignora.
+    None quando nao ha janelas (ex.: snapshot antigo da visao "Ultima PR")."""
+    rodadas = _rodadas(features)
+    if not rodadas:
+        return None
+    return int(sum((fim - inicio).total_seconds() * 1000 for inicio, fim in rodadas))
 
 
 def _flatten_testes(suite: dict) -> list[Cenario]:
@@ -192,13 +229,18 @@ def _sistema(spec_relativo: str) -> str:
 
 @lru_cache(maxsize=1)
 def _relatorios_brutos() -> tuple:
-    """(inicio, spec_relativo, nome_feature, cenarios) de cada spec de cada
-    relatorio do .jsons. Lido uma vez so: o comparativo "Antes x Depois"
+    """(inicio, fim, spec_relativo, nome_feature, cenarios) de cada spec de
+    cada relatorio do .jsons. Lido uma vez so: o comparativo "Antes x Depois"
     reconstroi o estado de datas passadas a partir desta mesma lista."""
     itens = []
     for path in sorted(JSONS_DIR.glob("*.json")):
         dados = json.loads(path.read_text(encoding="utf-8"))
         inicio = datetime.fromisoformat(dados["stats"]["start"].replace("Z", "+00:00"))
+        fim_bruto = dados["stats"].get("end")
+        if fim_bruto:
+            fim = datetime.fromisoformat(fim_bruto.replace("Z", "+00:00"))
+        else:
+            fim = inicio + timedelta(milliseconds=dados["stats"].get("duration") or 0)
 
         for resultado in dados.get("results", []):
             spec_relativo = _spec_relativo(resultado.get("file", ""))
@@ -208,7 +250,7 @@ def _relatorios_brutos() -> tuple:
             if not cenarios:
                 continue  # spec sem cenarios (ex.: stub) nao entra no dashboard
             suite_raiz = resultado.get("suites", [{}])[0] if resultado.get("suites") else {}
-            itens.append((inicio, spec_relativo, _nome_feature(suite_raiz, Path(spec_relativo).stem), cenarios))
+            itens.append((inicio, fim, spec_relativo, _nome_feature(suite_raiz, Path(spec_relativo).stem), cenarios))
     return tuple(itens)
 
 
@@ -221,9 +263,32 @@ def _ordem_cenario(titulo: str, ordem_feature: dict[str, int]) -> tuple[int, int
     relatorio como "Titulo (example #N)"."""
     match = RE_SUFIXO_EXEMPLO.search(titulo)
     base = titulo[: match.start()] if match else titulo
-    if base.strip() not in ordem_feature:
+    chave = _titulo_no_feature(base.strip(), ordem_feature)
+    if chave is None:
         return None
-    return ordem_feature[base.strip()], int(match.group(1)) if match else 0
+    return ordem_feature[chave], int(match.group(1)) if match else 0
+
+
+RE_PLACEHOLDER = re.compile(r"<[^<>]+>")
+
+
+@lru_cache(maxsize=None)
+def _regex_titulo(titulo_feature: str) -> re.Pattern:
+    partes = RE_PLACEHOLDER.split(titulo_feature)
+    return re.compile("^" + ".+?".join(re.escape(p) for p in partes) + "$")
+
+
+def _titulo_no_feature(base: str, titulos_feature) -> str | None:
+    """Titulo do .feature correspondente ao do relatorio. Esquema do Cenario
+    com <placeholder> no titulo chega do relatorio ja preenchido (ex.:
+    'Rota protegida "/usuario/me" ...' para 'Rota protegida "<rota>" ...');
+    sem este casamento o cenario era tratado como removido e sumia."""
+    if base in titulos_feature:
+        return base
+    for titulo in titulos_feature:
+        if "<" in titulo and _regex_titulo(titulo).match(base):
+            return titulo
+    return None
 
 
 def carregar_features(ate: datetime | None = None, historico: bool = False) -> list[Feature]:
@@ -246,7 +311,7 @@ def carregar_features(ate: datetime | None = None, historico: bool = False) -> l
 
     mais_recentes: dict[str, Feature] = {}
 
-    for inicio, spec_relativo, nome, cenarios in _relatorios_brutos():
+    for inicio, fim, spec_relativo, nome, cenarios in _relatorios_brutos():
         if ate and inicio > ate:
             continue
 
@@ -260,6 +325,7 @@ def carregar_features(ate: datetime | None = None, historico: bool = False) -> l
             nome=nome,
             executado_em=inicio,
             cenarios=list(cenarios),
+            janelas=[(inicio, fim)],
         )
 
     features = [f for f in mais_recentes.values() if f.cenarios]
@@ -284,8 +350,10 @@ def _carregar_features_por_cenario(ate: datetime | None) -> list[Feature]:
     # spec -> titulo -> (inicio, cenario); nome/data do relatorio mais novo.
     por_spec: dict[str, dict[str, tuple[datetime, Cenario]]] = {}
     nome_por_spec: dict[str, tuple[datetime, str]] = {}
+    # (spec, inicio) -> fim do relatorio, para as janelas de execucao.
+    fim_por_relatorio: dict[tuple[str, datetime], datetime] = {}
 
-    for inicio, spec_relativo, nome, cenarios in _relatorios_brutos():
+    for inicio, fim, spec_relativo, nome, cenarios in _relatorios_brutos():
         if spec_relativo not in ordem_por_spec:
             continue
         if ate and inicio > ate:
@@ -293,6 +361,7 @@ def _carregar_features_por_cenario(ate: datetime | None) -> list[Feature]:
 
         if spec_relativo not in nome_por_spec or nome_por_spec[spec_relativo][0] < inicio:
             nome_por_spec[spec_relativo] = (inicio, nome)
+        fim_por_relatorio[(spec_relativo, inicio)] = fim
 
         cenarios_spec = por_spec.setdefault(spec_relativo, {})
         for cenario in cenarios:
@@ -309,7 +378,7 @@ def _carregar_features_por_cenario(ate: datetime | None) -> list[Feature]:
         for titulo, (inicio, cenario) in cenarios_spec.items():
             ordem = _ordem_cenario(titulo, ordem_feature)
             base = RE_SUFIXO_EXEMPLO.sub("", titulo).strip()
-            if ordem is None or base in skip:
+            if ordem is None or _titulo_no_feature(base, skip) is not None:
                 continue
             validos.append((ordem, inicio, cenario))
 
@@ -325,6 +394,7 @@ def _carregar_features_por_cenario(ate: datetime | None) -> list[Feature]:
                 nome=nome_por_spec[spec_relativo][1],
                 executado_em=max(v[1] for v in validos),
                 cenarios=[v[2] for v in validos],
+                janelas=sorted({(v[1], fim_por_relatorio[(spec_relativo, v[1])]) for v in validos}),
             )
         )
 
@@ -709,6 +779,9 @@ def _montar_snapshot(
         "total_falhou": total_falhou,
         "total_pendente": total_pendente,
         "pct_geral": round(pct_geral, 1),
+        # Tempo de relogio real (v1.5.0+): a visao "Ultima PR" remontada do
+        # snapshot nao tem as janelas de execucao para recalcular.
+        "tempo_real_ms": tempo_real_ms(features),
         "features": {
             f.spec_relativo: {
                 "passou": f.passou,
@@ -877,6 +950,34 @@ def carregar_ultima_pr(owner_repo: str | None, cache_prs: dict) -> dict | None:
     return None
 
 
+def _reconstruir_janelas(features: list[Feature], ate: datetime | None) -> None:
+    """Snapshots de antes da v1.5.0 nao gravam o tempo real. Localiza no
+    .jsons o relatorio de cada cenario pelo (spec, titulo, duracao_ms) — a
+    duracao em ms identifica a execucao — e preenche as janelas da feature.
+    Se algum cenario nao for encontrado (.jsons limpo, outra maquina), deixa
+    todas vazias: o card mostra "—" em vez de um tempo subestimado."""
+    origem: dict[tuple[str, str, int], tuple[datetime, datetime]] = {}
+    for inicio, fim, spec, _nome, cenarios in _relatorios_brutos():
+        if ate and inicio > ate:
+            continue
+        for c in cenarios:
+            chave = (spec, c.titulo, c.duracao_ms)
+            if chave not in origem or origem[chave][0] < inicio:
+                origem[chave] = (inicio, fim)
+
+    janelas_por_feature = []
+    for f in features:
+        janelas = set()
+        for c in f.cenarios:
+            janela = origem.get((f.spec_relativo, c.titulo, c.duracao_ms))
+            if janela is None:
+                return
+            janelas.add(janela)
+        janelas_por_feature.append(sorted(janelas))
+    for f, janelas in zip(features, janelas_por_feature):
+        f.janelas = janelas
+
+
 def features_da_ultima_pr(marco: dict) -> list[Feature] | None:
     """Features (com cenarios) do dashboard da ultima PR.
 
@@ -898,6 +999,8 @@ def features_da_ultima_pr(marco: dict) -> list[Feature] | None:
             )
             for spec, f in gravadas.items()
         ]
+        if snapshot.get("tempo_real_ms") is None:
+            _reconstruir_janelas(features, _data_snapshot(snapshot))
         return sorted(features, key=lambda f: (f.sistema, f.nome))
 
     ate = _data_snapshot(snapshot)
@@ -1167,7 +1270,39 @@ def _js_assinatura(titulo: str) -> str:
 """
 
 
-def _resumo_html(features: list[Feature], pendentes_skip: list[CenarioPendente]) -> str:
+def _tempo_total_html(features: list[Feature], tempo_gravado_ms: int | None = None) -> str:
+    """Card "Tempo total" com o tempo de relogio das rodadas. A visao "Ultima
+    PR" remontada de snapshot nao tem janelas: usa o valor gravado nele, ou
+    "—" em snapshots de antes da v1.5.0 (nao mostra a soma como se fosse
+    tempo real)."""
+    soma_ms = sum(f.duracao_ms for f in features)
+    rodadas = _rodadas(features)
+    real_ms = tempo_real_ms(features) if rodadas else tempo_gravado_ms
+    if real_ms is None:
+        valor = "—"
+        dica = "Tempo de relógio não registrado neste snapshot."
+    else:
+        valor = _formatar_duracao(real_ms)
+        if rodadas:
+            periodo = ", ".join(
+                f"{i.astimezone():%d/%m %H:%M}–{f.astimezone():%H:%M}" for i, f in rodadas
+            )
+            dica = (
+                f"Tempo de relógio das {len(rodadas)} rodada(s) que geraram os resultados exibidos "
+                f"({periodo}), sem o intervalo ocioso entre elas."
+            )
+        else:
+            dica = "Tempo de relógio das rodadas que geraram os resultados exibidos."
+    dica += f" Soma das durações dos cenários: {_formatar_duracao(soma_ms)}."
+    return (
+        f'<div class="stat" title="{html.escape(dica)}"><div class="valor">{valor}</div>'
+        f'<div class="rotulo">Tempo total</div></div>'
+    )
+
+
+def _resumo_html(
+    features: list[Feature], pendentes_skip: list[CenarioPendente], tempo_gravado_ms: int | None = None
+) -> str:
     """Donuts + cards de totais — usado pela visao atual e pela da ultima PR."""
     ui = [f for f in features if f.sistema == "UI"]
     api = [f for f in features if f.sistema == "API"]
@@ -1175,7 +1310,6 @@ def _resumo_html(features: list[Feature], pendentes_skip: list[CenarioPendente])
     total_passou = sum(f.passou for f in features)
     total_falhou = sum(f.falhou for f in features)
     total_pendente = sum(f.pendente for f in features)
-    total_duracao_ms = sum(f.duracao_ms for f in features)
     total_pendentes_skip = len(pendentes_skip)
     ui_pendentes_skip = sum(1 for p in pendentes_skip if _sistema(p.spec_relativo) == "UI")
     api_pendentes_skip = total_pendentes_skip - ui_pendentes_skip
@@ -1194,7 +1328,7 @@ def _resumo_html(features: list[Feature], pendentes_skip: list[CenarioPendente])
     <div class="stat stat-clicavel" data-status="passed" onclick="filtrarStatus('passed')"><div class="valor">{total_passou}</div><div class="rotulo">Passaram</div></div>
     <div class="stat stat-clicavel" data-status="failed" onclick="filtrarStatus('failed')"><div class="valor">{total_falhou}</div><div class="rotulo">Falharam</div></div>
     <div class="stat stat-clicavel stat-pendente" data-status="pending" onclick="filtrarStatus('pending')" title="Cenários tagueados @skip — não entram na execução, mas aparecem nos cards das features abaixo"><div class="valor">{total_pendentes_skip}</div><div class="rotulo">Pendentes</div></div>
-    <div class="stat"><div class="valor">{_formatar_duracao(total_duracao_ms)}</div><div class="rotulo">Tempo total</div></div>
+    {_tempo_total_html(features, tempo_gravado_ms)}
   </div>
 </section>'''
 
@@ -1262,7 +1396,7 @@ def montar_html(features: list[Feature]) -> str:
     if features_antes:
         numero_antes = (ultima_pr["pr"] or {}).get("number")
         origem_antes = f"da PR #{numero_antes}" if numero_antes else f"do commit {ultima_pr['curto']}"
-        resumo_antes_html = _resumo_html(features_antes, [])
+        resumo_antes_html = _resumo_html(features_antes, [], ultima_pr["snapshot"].get("tempo_real_ms"))
         cards_antes_html = "\n".join(
             _feature_card(f, 1000 + i, {}, com_evidencias=False) for i, f in enumerate(features_antes)
         )
